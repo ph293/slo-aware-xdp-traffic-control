@@ -1,0 +1,1022 @@
+iperf3 servers listening on ports 5201, 5202, 5203, 5204, 5205, 5206
+guests reachable with iperf3: V1=tenant1, V2=tenant5, A=tenant2, B=tenant3, C=tenant4, D=tenant6; ping on tenant5
+VHOST THREADS (per-tenant CPU of lqr_orig, logged for every mode, all six tenants): V1 = tenant1 /proc/1539/task/1549/schedstat, V2 = tenant5 /proc/1874/task/1884/schedstat, A = tenant2 /proc/1636/task/1646/schedstat, B = tenant3 /proc/1723/task/1733/schedstat, C = tenant4 /proc/1801/task/1811/schedstat, D = tenant6 /proc/1936/task/1946/schedstat
+SCENARIO S1: flooder A (tenant2) t=0-40 s (2 streams); all active 0-40 s (Jain / dip_ovl window); victims V1 9 Gbit/s, V2 9 Gbit/s; lqr_orig / hyb on A; configs vfrot 0.8_1_2_0.94, lqr_orig T40_paperK, none na, static S4500, pid T40_K5, pid T40_K50
+FLOODER CMD S1 A: ssh alpine@10.10.0.12 'iperf3 -c 10.10.0.1 -p 5202 -t 40 -P 2 -J'
+VICTIM CMD S1 V1: ssh alpine@10.10.0.11 'iperf3 -c 10.10.0.1 -p 5201 -t 40 -b 9G -J'
+VICTIM CMD S1 V2: ssh alpine@10.10.0.15 'iperf3 -c 10.10.0.1 -p 5205 -t 40 -b 9G -J'
+SCENARIO S2: flooder A (tenant2) t=0-40 s (2 streams), flooder B (tenant3) t=6-40 s (2 streams); all active 6-40 s (Jain / dip_ovl window); victims V1 9 Gbit/s, V2 9 Gbit/s; lqr_orig / hyb on A, B; configs vfrot 0.8_1_2_0.94, lqr_orig T40_paperK, none na, static S4500, pid T40_K5, pid T40_K50
+FLOODER CMD S2 A: ssh alpine@10.10.0.12 'iperf3 -c 10.10.0.1 -p 5202 -t 40 -P 2 -J'
+FLOODER CMD S2 B: ssh alpine@10.10.0.13 'sleep 6; iperf3 -c 10.10.0.1 -p 5203 -t 34 -P 2 -J'
+VICTIM CMD S2 V1: ssh alpine@10.10.0.11 'iperf3 -c 10.10.0.1 -p 5201 -t 40 -b 9G -J'
+VICTIM CMD S2 V2: ssh alpine@10.10.0.15 'iperf3 -c 10.10.0.1 -p 5205 -t 40 -b 9G -J'
+SCENARIO S3: flooder A (tenant2) t=0-28 s (2 streams), flooder B (tenant3) t=6-34 s (2 streams), flooder C (tenant4) t=12-40 s (2 streams), flooder D (tenant6) t=18-40 s (2 streams); all active 18-28 s (Jain / dip_ovl window); victims V1 9 Gbit/s, V2 10 Gbit/s; lqr_orig / hyb on V1, V2, A, B, C, D (ALL SIX: victims too, as the authors' design); configs vfrot 0.8_1_2_0.94, lqr_orig T40_paperK, none na, static S4500, pid T40_K5, pid T40_K50
+FLOODER CMD S3 A: ssh alpine@10.10.0.12 'iperf3 -c 10.10.0.1 -p 5202 -t 28 -P 2 -J'
+FLOODER CMD S3 B: ssh alpine@10.10.0.13 'sleep 6; iperf3 -c 10.10.0.1 -p 5203 -t 28 -P 2 -J'
+FLOODER CMD S3 C: ssh alpine@10.10.0.14 'sleep 12; iperf3 -c 10.10.0.1 -p 5204 -t 28 -P 2 -J'
+FLOODER CMD S3 D: ssh alpine@10.10.0.16 'sleep 18; iperf3 -c 10.10.0.1 -p 5206 -t 22 -P 2 -J'
+VICTIM CMD S3 V1: ssh alpine@10.10.0.11 'iperf3 -c 10.10.0.1 -p 5201 -t 40 -b 9G -J'
+VICTIM CMD S3 V2: ssh alpine@10.10.0.15 'iperf3 -c 10.10.0.1 -p 5205 -t 40 -b 10G -J'
+SCENARIO ORDER: rep r runs S3/S1/S2 rotated left by (r - 1) mod 3; per scenario: reference (2 x 20 s), one alone slot, then its configs shuffled (seed 7)
+PAIRED REFERENCE per scenario: vfrot 0.8_1_2_0.94 (vfrot = exp39-exp44 code path; lqr_orig = exp43/exp44 code path; hyb = lqr_orig + exp45's outer loop on its targets)
+VFROT 0.8_1_2_0.94: beta 0.8, add 1 Gbit/s per s, rotation 2 s, thresh 0.94, budget ceiling (BMAX) 16000 Mbit/s, floor 800
+CALIBRATION calib42_result.json: verdict WARN, cpu_ref 41.10 % of one core (median unregulated per-flooder vhost CPU, all four active), tau 0.081 s, b 1018.667, written 2026-11-06 22:30:35 (no new calibration)
+CALIBRATION CHECK vhost_signal_steady: PASS -- cpu_ref 41.10 % of one core (FAIL < 2); max sd of 0.5 s samples at u = 0 0.41 vs smallest target 16.44 (PASS <= 0.1 x, WARN <= 0.2 x)
+CALIBRATION CHECK vhost_monotone_in_u: WARN -- CPU at u = 0/0.05/0.1/0.2/0.5 per flooder: A 41.2/15.4/14.5/1.7/0.1; B 41.0/16.2/13.7/1.6/0.1; C 41.0/13.9/16.5/1.7/0.1; D 41.2/16.8/16.5/1.7/0.1 (1 rise(s); FAIL if CPU(0.5) > 0.9 x CPU(0))
+CALIBRATION CHECK step_fit_r2: PASS -- min R^2 0.994 over 8 fits (PASS >= 0.8, WARN >= 0.5); gains G Au 82.5 Ad 83.1 Bu 82.5 Bd 81.8 Cu 81.9 Cd 81.8 Du 82.0 Dd 82.5
+CALIBRATION CHECK step_up_down_agreement: WARN -- A |dG|/G 0.01 tau ratio 2.55; B |dG|/G 0.01 tau ratio 2.23; C |dG|/G 0.00 tau ratio 3.33; D |dG|/G 0.01 tau ratio 3.48 (PASS |dG|/G <= 0.3 and tau ratio <= 2, FAIL |dG|/G > 0.5)
+CALIBRATION CHECK small_u_gain_ratio: WARN -- small-signal gain / 0 -> 0.5 gain = 6.17 (PASS < 1.5, else WARN; FAIL only if not computable); the ARE gain is stable only up to ~1.5 x the identified plant gain -- WARN MEANING: near u = 0 the plant is 6.2 x steeper than the 0 -> 0.5 step used to identify b, so lqr_orig's re-identified K is effectively too aggressive at small drop fractions; expect a limit cycle between 0 and the first levels (0.05-0.10) rather than smooth tracking, i.e. report its tracking error and victim SLO as properties of the faithful port in our TCP plant, not of a mis-tuned port (nothing is retuned)
+CALIBRATION CHECK targets_span: PASS -- predicted flooder totals at T40 (16.4 %) 1.65, T60 (24.7 %) 17.25, T80 (32.9 %) 32.85 Gbit/s vs exp39 lqr 79/85/90 8.8/11.5/14.7
+CALIBRATION CHECK xdp_bytes_per_packet: WARN -- 65226 bytes per XDP packet at u = 0 (PASS <= 1600: per-segment drop; WARN: GSO aggregates, one drop removes several segments)
+CALIBRATION CHECK xdp_drop_fraction: PASS -- max |realized - commanded| drop fraction at u = 0.05 and 0.5 = 0.0000 (PASS <= 0.01)
+CALIBRATION CHECK xdp_swap_in_out: PASS -- xdp_dropfrac on all 4 flooders: yes; xdp_limit back on all 4: yes
+CALIBRATION CHECK ssh_iperf3_at_u_0.5: PASS -- u = 0.5 held on all 4 flooders to the end: 0 flooder ssh/iperf3 still running after 60 s (FAIL if > 0), -J parsed A yes, B yes, C yes, D yes, wait 3.0 s
+LQR_ORIG T40_paperK: target 16.44 % of one core (40 % of cpu_ref 41.10), K = [-0.2562, -0.3031] (PAPER K, unchanged); identified tau 0.081 s, b 1018.667 (dt/tau 6.19); spectral radius on the ZOH plant at gain x0.5/1/1.5/2: 12.553/25.047/37.540/50.032; for the record, exp42's Euler ARE gain here would be [+0.0092, +0.0087]
+LQR_ORIG (faithful port, exp43 code): per controlled tenant, dt 0.5 s = every 2nd 0.25 s tick, CPU = its vhost thread % of one core over that 0.5 s window (the SAME schedstat path for flooders and victims), median of last 5, CPU_eff = 0.7 smooth + 0.3 (smooth + trend), u = -K [e, edot], soft limit, clip [0, 0.95], nearest of 20 levels; actuator xdp_dropfrac.o swapped in on the controlled tenants for the slot and xdp_limit back on all six after it; PPS feed-forward and management-port exemption NOT enabled
+DEVIATION (lqr_orig and hyb, documented): drop_bp -> 0 on every controlled tenant BEFORE waiting for the iperf3 clients, 60 s timeout + WARNING; S3: the victims' drop is released at t >= 40.5 s (end of the victim window, column victim_release_s; victim_win_after_release counts victims whose last SLO window ends after it)
+S3 CHECK: V2's vhost CPU in each S3 reference must be >= 18.90 % of one core (1.15 x the T40 target 16.44 %) and every victim >= 0.97 x its offered rate (rep 1: refuse; later: WARNING)
+TOKEN BUCKET: vfrot and lqr use xdp_limit.o on every flooder interface (burst 5 ms); victim interfaces xdp_limit, never limited (counter only), except under S3's lqr_orig
+VICTIMS: V1 = tenant1 10.10.0.11 port 5201, V2 = tenant5 10.10.0.15 port 5205, one stream each at the scenario's rate, constant for [0,40) s (launched together 0.5 s after the flooders); slo_ok per victim = fraction of its 39 1 s windows >= 95% of its own per-repeat, per-scenario reference; slo_ok_worst = the smaller of the two
+LATENCY: tenant5 pings 10.10.0.1 every 0.2 s during each run and reference run; slo_ok_v2_rtt = 1 iff p99 <= max(2 x reference p99, 2 ms) AND loss <= 1%; slo_ok_worst_with_rtt = slo_ok_worst x slo_ok_v2_rtt; no controller sees the RTT
+PING CMD V2: ssh alpine@10.10.0.15 'ping -c 200 -i 0.2 -W 1 -w 42 10.10.0.1' (reference: 'ping -c 100 -i 0.2 -W 1 -w 22 10.10.0.1')
+DIPS: as exp43; dipXX_ovl over the windows inside the scenario's all-flooders-active window
+METRICS: as exp43 (per-flooder columns nan for a flooder not in the scenario; flooder_total / min_own / Jain over the active flooders, Jain nan with one), plus victimN_ebpf_gbps, vhostV1/V2_cpu_mean, track_errV1/V2 and uV1/V2_mean (S3 lqr_orig), n_active_flooders, vN_rate_gbps, victim_release_s, victim_wait_timeouts, victim_win_after_release, ref_vhostV1/V2_cpu
+EXPECTED DURATION: 21 slots/repeat + 3 reference blocks, ~19.0 min/repeat at exp43's measured rate (nominal ~20.9), budget 22 min/repeat: fits; 6 repeats + 5 x (600 + 45) s rest ~ 2.80 h (nominal 2.98 h)
+vnet0: reusing already attached xdp_limit prog id 119, cfg map id 54, cnt map id 56
+vnet4: reusing already attached xdp_limit prog id 125, cfg map id 57, cnt map id 59
+vnet1: reusing already attached xdp_limit prog id 179, cfg map id 84, cnt map id 86
+vnet2: reusing already attached xdp_limit prog id 185, cfg map id 87, cnt map id 89
+vnet3: reusing already attached xdp_limit prog id 143, cfg map id 66, cnt map id 68
+vnet5: reusing already attached xdp_limit prog id 149, cfg map id 69, cnt map id 71
+INTERFACES: V1 = tenant1 vnet0, V2 = tenant5 vnet4, A = tenant2 vnet1, B = tenant3 vnet2, C = tenant4 vnet3, D = tenant6 vnet5
+6 repeats x 21 slots, writing /home/priyanka/testbed/results_dyn46.csv and /home/priyanka/testbed/ts_dyn46.csv; 600 s rest after every repeat except the last
+rep 1 S3 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 31.3%, V2 10.01 Gbit/s (eBPF) 10.00 (iperf3) vhost 35.6%, host CPU 59.9%, steal 0.0%, ping 100/100 replies
+rep 1 S3 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 31.0%, V2 10.01 Gbit/s (eBPF) 10.00 (iperf3) vhost 35.5%, host CPU 60.0%, steal 0.0%, ping 100/100 replies
+S3 VHOST CHECK rep 1: V2 vhost CPU 35.57 % of one core (runs 35.63 35.52), V1 31.16 %; threshold 18.90 % (1.15 x T40 target 16.44 %): PASS
+REFERENCE rep 1 S3: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 31.2%, V2 (tenant5, offered 10) 10.014 Gbit/s (slo_ok threshold 9.513), vhost 35.6%, base_cpu 60.0%; RTT V2 p50 0.146 ms, p99 0.386 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  1 S3      0 alone                na    9.00  9.01  1.00   10.00 10.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     61.1    64.2  0.250    0.00     nan    9.01   10.01  32.2  34.6   0.445  0.00    1.00 0.00 0.00 0.00
+VHOST rep 1 S3 slot 0 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B 0.0 C 0.0 D 0.0, victims V1 32.2 V2 34.6
+  1 S3      1 pid              T40_K5    9.00  6.64  0.72   10.00  9.30  0.90     0.72   3.17   3.84   5.15   6.53 0.887     91.6   100.0  0.250   18.69    3.17    9.01   10.01  34.0  35.9   2.600  0.00    0.00 0.78 0.56 0.44
+VHOST rep 1 S3 slot 1 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 21.4 B 24.5 C 27.9 D 30.7, victims V1 34.0 V2 35.9
+WARNING: rep 1 S3 slot 1 pid T40_K5: mean host CPU 91.6% > 90% (max 100.0%)
+  1 S3      2 vfrot      0.8_1_2_0.94    9.00  8.98  1.00   10.00  9.33  0.92     0.92   5.71   5.01   5.09   1.17 0.676     87.5    95.2  0.250   16.97    1.17    9.01   10.01  37.4  39.1   3.571  0.00    0.00 0.11 0.00 0.00
+VHOST rep 1 S3 slot 2 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 21.8 B 18.7 C 18.5 D 6.2, victims V1 37.4 V2 39.1
+  1 S3      3 pid             T40_K50    9.00  6.11  0.82   10.00  7.06  0.82     0.82   2.40   3.36   5.02   8.91 0.585     89.3    99.5  0.250   19.69    2.40    9.01   10.01  35.6  36.7   7.187  0.00    0.00 0.67 0.67 0.56
+VHOST rep 1 S3 slot 3 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 16.8 B 20.3 C 24.1 D 33.0, victims V1 35.6 V2 36.7
+  1 S3      4 static            S4500    9.00  7.74  0.85   10.00  8.15  0.82     0.82   3.91   4.09   4.12   4.12 1.000     91.7   100.0  0.250   16.24    3.91    9.01   10.01  34.0  35.3   4.821  0.00    0.00 0.67 0.67 0.22
+VHOST rep 1 S3 slot 4 static S4500: mean vhost CPU (% of one core) flooders in own windows A 25.0 B 25.1 C 25.5 D 25.4, victims V1 34.0 V2 35.3
+WARNING: rep 1 S3 slot 4 static S4500: mean host CPU 91.7% > 90% (max 100.0%)
+XDP: xdp_dropfrac on V1 vnet0 (prog 192, cfg 90, cnt 92), V2 vnet4 (prog 198, cfg 93, cnt 95), A vnet1 (prog 204, cfg 96, cnt 98), B vnet2 (prog 210, cfg 99, cnt 101), C vnet3 (prog 216, cfg 102, cnt 104), D vnet5 (prog 222, cfg 105, cnt 107)
+vnet0: replaced a left-over xdp_dropfrac (prog 192) by xdp_limit prog id 228, cfg map id 108, cnt map id 110
+vnet4: replaced a left-over xdp_dropfrac (prog 198) by xdp_limit prog id 234, cfg map id 111, cnt map id 113
+vnet1: replaced a left-over xdp_dropfrac (prog 204) by xdp_limit prog id 240, cfg map id 114, cnt map id 116
+vnet2: replaced a left-over xdp_dropfrac (prog 210) by xdp_limit prog id 246, cfg map id 117, cnt map id 119
+vnet3: replaced a left-over xdp_dropfrac (prog 216) by xdp_limit prog id 252, cfg map id 120, cnt map id 122
+vnet5: replaced a left-over xdp_dropfrac (prog 222) by xdp_limit prog id 258, cfg map id 123, cnt map id 125
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 228, V2 vnet4 prog 234, A vnet1 prog 240, B vnet2 prog 246, C vnet3 prog 252, D vnet5 prog 258
+XDP: xdp_limit back on V1 vnet0 (prog 228), V2 vnet4 (prog 234), A vnet1 (prog 240), B vnet2 (prog 246), C vnet3 (prog 252), D vnet5 (prog 258)
+  1 S3      5 lqr_orig     T40_paperK    8.87  5.83  0.49    9.82  6.25  0.51     0.49  16.78  13.59  15.44  13.63 0.986     68.5    97.7  0.250   59.43   13.59    8.88    9.83  21.9  23.0   4.166 57.00    0.00 0.56 0.44 0.44
+VHOST rep 1 S3 slot 5 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 28.7 B 27.5 C 29.4 D 25.8, victims V1 21.9 V2 23.0
+LQR_ORIG rep 1 S3 slot 5 T40_paperK: target 16.44, |e| A 32.07 B 26.89 C 26.54 D 20.81 (mean 26.58), mean u A 0.487 B 0.471 C 0.458 D 0.366; victims |e| V1 27.06 V2 28.32, mean u V1 0.475 V2 0.475, released at 40.52 s, u released at 40.81 s
+FLIPFLOP rep 1 S3 slot 5 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 0.000 V2 0.000 A 0.019 B 0.054 C 0.161 D 0.250
+  1 S3      6 none                 na    9.00  6.14  0.64   10.00  6.76  0.67     0.64  19.44  14.18  13.71  13.68 1.000     95.6   100.0  0.250   61.01   13.68    9.01   10.01  34.8  36.1   5.561  0.00    0.00 0.44 0.44 0.44
+VHOST rep 1 S3 slot 6 none na: mean vhost CPU (% of one core) flooders in own windows A 53.0 B 46.4 C 45.1 D 44.7, victims V1 34.8 V2 36.1
+WARNING: rep 1 S3 slot 6 none na: mean host CPU 95.6% > 90% (max 100.0%)
+rep 1 S1 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 31.8%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 32.9%, host CPU 58.7%, steal 0.0%, ping 100/100 replies
+rep 1 S1 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 31.4%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 34.5%, host CPU 59.8%, steal 0.0%, ping 100/100 replies
+REFERENCE rep 1 S1: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 31.6%, V2 (tenant5, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 33.7%, base_cpu 59.3%; RTT V2 p50 0.153 ms, p99 0.487 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  1 S1      7 alone                na    9.00  9.01  1.00    9.00  9.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     62.2    65.0  0.250    0.00     nan    9.01    9.01  33.7  35.6   0.409  0.00    1.00 0.00 0.00 0.00
+VHOST rep 1 S1 slot 7 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B nan C nan D nan, victims V1 33.7 V2 35.6
+  1 S1      8 none                 na    9.00  7.53  0.90    9.00  8.40  0.92     0.90  35.65    nan    nan    nan   nan     91.6    97.2  0.250   35.65   35.65    9.01    9.01  38.3  38.8   3.648  0.00    0.00 0.18 0.13 0.08
+VHOST rep 1 S1 slot 8 none na: mean vhost CPU (% of one core) flooders in own windows A 79.0 B nan C nan D nan, victims V1 38.3 V2 38.8
+WARNING: rep 1 S1 slot 8 none na: mean host CPU 91.6% > 90% (max 97.2%)
+  1 S1      9 static            S4500    9.00  9.00  1.00    9.00  9.00  1.00     1.00   3.75    nan    nan    nan   nan     82.1    89.8  0.250    3.75    3.75    9.01    9.01  38.4  37.9   3.090  0.00    0.00 0.00 0.00 0.00
+VHOST rep 1 S1 slot 9 static S4500: mean vhost CPU (% of one core) flooders in own windows A 25.7 B nan C nan D nan, victims V1 38.4 V2 37.9
+XDP: xdp_dropfrac on A vnet1 (prog 264, cfg 126, cnt 128)
+vnet0: reusing already attached xdp_limit prog id 228, cfg map id 108, cnt map id 110
+vnet4: reusing already attached xdp_limit prog id 234, cfg map id 111, cnt map id 113
+vnet1: replaced a left-over xdp_dropfrac (prog 264) by xdp_limit prog id 270, cfg map id 129, cnt map id 131
+vnet2: reusing already attached xdp_limit prog id 246, cfg map id 117, cnt map id 119
+vnet3: reusing already attached xdp_limit prog id 252, cfg map id 120, cnt map id 122
+vnet5: reusing already attached xdp_limit prog id 258, cfg map id 123, cnt map id 125
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 228, V2 vnet4 prog 234, A vnet1 prog 270, B vnet2 prog 246, C vnet3 prog 252, D vnet5 prog 258
+XDP: xdp_limit back on V1 vnet0 (prog 228), V2 vnet4 (prog 234), A vnet1 (prog 270), B vnet2 (prog 246), C vnet3 (prog 252), D vnet5 (prog 258)
+  1 S1     10 lqr_orig     T40_paperK    9.00  9.01  1.00    9.00  9.00  1.00     1.00  13.81    nan    nan    nan   nan     73.0    95.9  0.250   13.81   13.81    9.01    9.01  35.4  36.1   4.047  0.00    0.00 0.00 0.00 0.00
+VHOST rep 1 S1 slot 10 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 25.6 B nan C nan D nan, victims V1 35.4 V2 36.1
+LQR_ORIG rep 1 S1 slot 10 T40_paperK: target 16.44, |e| A 32.69 B nan C nan D nan (mean 32.69), mean u A 0.483 B nan C nan D nan, u released at 40.79 s
+FLIPFLOP rep 1 S1 slot 10 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 nan V2 nan A 0.013 B nan C nan D nan
+  1 S1     11 pid             T40_K50    9.00  9.01  1.00    9.00  9.01  1.00     1.00   2.32    nan    nan    nan   nan     76.6    89.0  0.250    2.32    2.32    9.01    9.01  38.0  37.9   1.302  0.00    1.00 0.00 0.00 0.00
+VHOST rep 1 S1 slot 11 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 16.6 B nan C nan D nan, victims V1 38.0 V2 37.9
+  1 S1     12 pid              T40_K5    9.00  9.00  1.00    9.00  8.99  1.00     1.00   2.59    nan    nan    nan   nan     77.0    88.6  0.250    2.59    2.59    9.01    9.01  38.7  37.2   0.999  0.00    1.00 0.00 0.00 0.00
+VHOST rep 1 S1 slot 12 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 18.4 B nan C nan D nan, victims V1 38.7 V2 37.2
+  1 S1     13 vfrot      0.8_1_2_0.94    9.00  8.97  1.00    9.00  8.57  0.95     0.95  13.04    nan    nan    nan   nan     88.0    94.3  0.250   13.04   13.04    9.01    9.01  38.5  39.4   4.077  0.00    0.00 0.05 0.03 0.00
+VHOST rep 1 S1 slot 13 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 49.1 B nan C nan D nan, victims V1 38.5 V2 39.4
+rep 1 S2 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 33.3%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 35.4%, host CPU 60.7%, steal 0.0%, ping 100/100 replies
+rep 1 S2 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 34.0%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 33.3%, host CPU 60.1%, steal 0.0%, ping 100/100 replies
+REFERENCE rep 1 S2: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 33.7%, V2 (tenant5, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 34.4%, base_cpu 60.4%; RTT V2 p50 0.144 ms, p99 0.434 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  1 S2     14 alone                na    9.00  9.01  1.00    9.00  9.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     62.6    65.4  0.250    0.00     nan    9.01    9.01  35.6  34.5   1.744  0.00    1.00 0.00 0.00 0.00
+VHOST rep 1 S2 slot 14 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B 0.0 C nan D nan, victims V1 35.6 V2 34.5
+  1 S2     15 none                 na    9.00  5.44  0.59    9.00  6.22  0.59     0.59  21.11  17.95    nan    nan 1.000     94.2    98.9  0.250   39.05   17.95    9.01    9.01  37.3  36.3   6.702  0.00    0.00 0.67 0.67 0.58
+VHOST rep 1 S2 slot 15 none na: mean vhost CPU (% of one core) flooders in own windows A 60.3 B 55.2 C nan D nan, victims V1 37.3 V2 36.3
+WARNING: rep 1 S2 slot 15 none na: mean host CPU 94.2% > 90% (max 98.9%)
+  1 S2     16 pid             T40_K50    9.00  8.80  0.95    9.00  8.84  0.95     0.95   2.05   2.87    nan    nan 0.969     82.9    96.5  0.250    4.92    2.05    9.01    9.01  37.0  37.2   4.183  0.00    0.00 0.09 0.06 0.00
+VHOST rep 1 S2 slot 16 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 16.6 B 19.4 C nan D nan, victims V1 37.0 V2 37.2
+  1 S2     17 static            S4500    9.00  7.98  0.90    9.00  6.91  0.85     0.85   4.11   4.17    nan    nan 1.000     90.1    98.3  0.250    8.28    4.11    9.01    9.01  37.9  37.5   5.271  0.00    0.00 0.24 0.18 0.15
+VHOST rep 1 S2 slot 17 static S4500: mean vhost CPU (% of one core) flooders in own windows A 29.3 B 28.4 C nan D nan, victims V1 37.9 V2 37.5
+WARNING: rep 1 S2 slot 17 static S4500: mean host CPU 90.1% > 90% (max 98.3%)
+  1 S2     18 vfrot      0.8_1_2_0.94    9.00  7.51  0.87    9.00  8.77  0.97     0.87   5.24   7.88    nan    nan 0.920     88.2    94.9  0.250   13.12    5.24    9.01    9.01  39.2  38.6   4.232  0.00    0.00 0.18 0.12 0.03
+VHOST rep 1 S2 slot 18 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 21.7 B 32.4 C nan D nan, victims V1 39.2 V2 38.6
+XDP: xdp_dropfrac on A vnet1 (prog 276, cfg 132, cnt 134), B vnet2 (prog 282, cfg 135, cnt 137)
+vnet0: reusing already attached xdp_limit prog id 228, cfg map id 108, cnt map id 110
+vnet4: reusing already attached xdp_limit prog id 234, cfg map id 111, cnt map id 113
+vnet1: replaced a left-over xdp_dropfrac (prog 276) by xdp_limit prog id 288, cfg map id 138, cnt map id 140
+vnet2: replaced a left-over xdp_dropfrac (prog 282) by xdp_limit prog id 294, cfg map id 141, cnt map id 143
+vnet3: reusing already attached xdp_limit prog id 252, cfg map id 120, cnt map id 122
+vnet5: reusing already attached xdp_limit prog id 258, cfg map id 123, cnt map id 125
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 228, V2 vnet4 prog 234, A vnet1 prog 288, B vnet2 prog 294, C vnet3 prog 252, D vnet5 prog 258
+XDP: xdp_limit back on V1 vnet0 (prog 228), V2 vnet4 (prog 234), A vnet1 (prog 288), B vnet2 (prog 294), C vnet3 (prog 252), D vnet5 (prog 258)
+  1 S2     19 lqr_orig     T40_paperK    9.00  9.00  0.97    9.00  7.86  0.92     0.92   7.53   6.57    nan    nan 1.000     75.7    98.4  0.250   14.09    6.57    9.01    9.01  36.8  37.3   4.259  0.00    0.00 0.09 0.09 0.00
+VHOST rep 1 S2 slot 19 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 18.4 B 17.8 C nan D nan, victims V1 36.8 V2 37.3
+LQR_ORIG rep 1 S2 slot 19 T40_paperK: target 16.44, |e| A 20.56 B 19.22 C nan D nan (mean 19.89), mean u A 0.444 B 0.432 C nan D nan, u released at 40.79 s
+FLIPFLOP rep 1 S2 slot 19 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 nan V2 nan A 0.167 B 0.147 C nan D nan
+  1 S2     20 pid              T40_K5    9.00  8.04  0.92    9.00  8.98  1.00     0.92   2.35   3.25    nan    nan 0.952     86.4    96.7  0.250    5.60    2.35    9.01    9.01  38.1  38.0   1.804  0.00    0.92 0.06 0.06 0.06
+VHOST rep 1 S2 slot 20 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 19.5 B 23.2 C nan D nan, victims V1 38.1 V2 38.0
+session rest 600 s
+rep 2 S1 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 30.6%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 32.5%, host CPU 58.5%, steal 0.0%, ping 100/100 replies
+rep 2 S1 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 30.5%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 33.5%, host CPU 59.2%, steal 0.0%, ping 100/100 replies
+REFERENCE rep 2 S1: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 30.5%, V2 (tenant5, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 33.0%, base_cpu 58.9%; RTT V2 p50 0.140 ms, p99 0.390 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  2 S1      0 alone                na    9.00  9.01  1.00    9.00  9.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     62.1    66.2  0.250    0.00     nan    9.01    9.01  33.9  33.8   0.437  0.00    1.00 0.00 0.00 0.00
+VHOST rep 2 S1 slot 0 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B nan C nan D nan, victims V1 33.9 V2 33.8
+  2 S1      1 none                 na    9.00  7.81  0.90    9.00  6.41  0.77     0.77  34.82    nan    nan    nan   nan     92.0    98.1  0.250   34.82   34.82    9.01    9.01  39.7  39.8   4.101  0.00    0.00 0.31 0.21 0.10
+VHOST rep 2 S1 slot 1 none na: mean vhost CPU (% of one core) flooders in own windows A 74.8 B nan C nan D nan, victims V1 39.7 V2 39.8
+WARNING: rep 2 S1 slot 1 none na: mean host CPU 92.0% > 90% (max 98.1%)
+  2 S1      2 pid             T40_K50    9.00  9.00  1.00    9.00  9.00  1.00     1.00   2.32    nan    nan    nan   nan     76.0    88.7  0.250    2.32    2.32    9.01    9.01  36.8  37.6   0.833  0.00    1.00 0.00 0.00 0.00
+VHOST rep 2 S1 slot 2 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 16.6 B nan C nan D nan, victims V1 36.8 V2 37.6
+  2 S1      3 pid              T40_K5    9.00  9.00  1.00    9.00  8.98  1.00     1.00   2.66    nan    nan    nan   nan     77.5    89.2  0.250    2.66    2.66    9.01    9.01  37.6  37.5   1.803  0.00    1.00 0.00 0.00 0.00
+VHOST rep 2 S1 slot 3 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 18.5 B nan C nan D nan, victims V1 37.6 V2 37.5
+XDP: xdp_dropfrac on A vnet1 (prog 300, cfg 144, cnt 146)
+vnet0: reusing already attached xdp_limit prog id 228, cfg map id 108, cnt map id 110
+vnet4: reusing already attached xdp_limit prog id 234, cfg map id 111, cnt map id 113
+vnet1: replaced a left-over xdp_dropfrac (prog 300) by xdp_limit prog id 306, cfg map id 147, cnt map id 149
+vnet2: reusing already attached xdp_limit prog id 294, cfg map id 141, cnt map id 143
+vnet3: reusing already attached xdp_limit prog id 252, cfg map id 120, cnt map id 122
+vnet5: reusing already attached xdp_limit prog id 258, cfg map id 123, cnt map id 125
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 228, V2 vnet4 prog 234, A vnet1 prog 306, B vnet2 prog 294, C vnet3 prog 252, D vnet5 prog 258
+XDP: xdp_limit back on V1 vnet0 (prog 228), V2 vnet4 (prog 234), A vnet1 (prog 306), B vnet2 (prog 294), C vnet3 (prog 252), D vnet5 (prog 258)
+  2 S1      4 lqr_orig     T40_paperK    9.00  9.01  1.00    9.00  9.01  1.00     1.00  14.07    nan    nan    nan   nan     73.2    99.3  0.250   14.07   14.07    9.01    9.01  36.2  35.3   3.553  0.00    0.00 0.00 0.00 0.00
+VHOST rep 2 S1 slot 4 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 25.8 B nan C nan D nan, victims V1 36.2 V2 35.3
+LQR_ORIG rep 2 S1 slot 4 T40_paperK: target 16.44, |e| A 31.39 B nan C nan D nan (mean 31.39), mean u A 0.481 B nan C nan D nan, u released at 40.79 s
+FLIPFLOP rep 2 S1 slot 4 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 nan V2 nan A 0.013 B nan C nan D nan
+  2 S1      5 vfrot      0.8_1_2_0.94    9.00  7.86  0.87    9.00  8.92  0.97     0.87  12.65    nan    nan    nan   nan     87.6    94.4  0.250   12.65   12.65    9.01    9.01  39.0  40.1   1.765  0.00    0.87 0.15 0.10 0.03
+VHOST rep 2 S1 slot 5 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 46.4 B nan C nan D nan, victims V1 39.0 V2 40.1
+  2 S1      6 static            S4500    9.00  9.00  0.97    9.00  8.94  0.95     0.95   3.97    nan    nan    nan   nan     82.9    89.5  0.250    3.97    3.97    9.01    9.01  39.5  38.6   0.813  0.00    0.95 0.08 0.00 0.00
+VHOST rep 2 S1 slot 6 static S4500: mean vhost CPU (% of one core) flooders in own windows A 26.2 B nan C nan D nan, victims V1 39.5 V2 38.6
+rep 2 S2 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 35.3%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 33.4%, host CPU 60.5%, steal 0.0%, ping 100/100 replies
+rep 2 S2 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 33.2%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 33.2%, host CPU 60.1%, steal 0.0%, ping 100/100 replies
+REFERENCE rep 2 S2: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 34.2%, V2 (tenant5, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 33.3%, base_cpu 60.3%; RTT V2 p50 0.145 ms, p99 0.373 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  2 S2      7 alone                na    9.00  9.01  1.00    9.00  9.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     62.6    65.0  0.250    0.00     nan    9.01    9.01  34.5  35.9   0.698  0.00    1.00 0.00 0.00 0.00
+VHOST rep 2 S2 slot 7 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B 0.0 C nan D nan, victims V1 34.5 V2 35.9
+XDP: xdp_dropfrac on A vnet1 (prog 312, cfg 150, cnt 152), B vnet2 (prog 318, cfg 153, cnt 155)
+vnet0: reusing already attached xdp_limit prog id 228, cfg map id 108, cnt map id 110
+vnet4: reusing already attached xdp_limit prog id 234, cfg map id 111, cnt map id 113
+vnet1: replaced a left-over xdp_dropfrac (prog 312) by xdp_limit prog id 324, cfg map id 156, cnt map id 158
+vnet2: replaced a left-over xdp_dropfrac (prog 318) by xdp_limit prog id 330, cfg map id 159, cnt map id 161
+vnet3: reusing already attached xdp_limit prog id 252, cfg map id 120, cnt map id 122
+vnet5: reusing already attached xdp_limit prog id 258, cfg map id 123, cnt map id 125
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 228, V2 vnet4 prog 234, A vnet1 prog 324, B vnet2 prog 330, C vnet3 prog 252, D vnet5 prog 258
+XDP: xdp_limit back on V1 vnet0 (prog 228), V2 vnet4 (prog 234), A vnet1 (prog 324), B vnet2 (prog 330), C vnet3 (prog 252), D vnet5 (prog 258)
+  2 S2      8 lqr_orig     T40_paperK    9.00  9.00  1.00    9.00  8.91  0.95     0.95  10.88   8.52    nan    nan 0.998     79.2    98.1  0.250   19.41    8.52    9.01    9.01  37.2  37.5   4.436  0.00    0.00 0.06 0.03 0.00
+VHOST rep 2 S2 slot 8 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 23.2 B 20.5 C nan D nan, victims V1 37.2 V2 37.5
+LQR_ORIG rep 2 S2 slot 8 T40_paperK: target 16.44, |e| A 26.45 B 18.17 C nan D nan (mean 22.31), mean u A 0.480 B 0.421 C nan D nan, u released at 40.80 s
+FLIPFLOP rep 2 S2 slot 8 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 nan V2 nan A 0.013 B 0.265 C nan D nan
+  2 S2      9 none                 na    9.00  5.38  0.69    9.00  6.14  0.72     0.69  18.66  16.00    nan    nan 1.000     94.0    98.8  0.250   34.66   16.00    9.01    9.01  38.3  37.3   5.164  0.00    0.00 0.58 0.55 0.39
+VHOST rep 2 S2 slot 9 none na: mean vhost CPU (% of one core) flooders in own windows A 56.0 B 51.8 C nan D nan, victims V1 38.3 V2 37.3
+WARNING: rep 2 S2 slot 9 none na: mean host CPU 94.0% > 90% (max 98.8%)
+  2 S2     10 static            S4500    9.00  7.74  0.85    9.00  8.29  0.95     0.85   4.06   4.23    nan    nan 1.000     90.2    96.8  0.250    8.29    4.06    9.01    9.01  36.5  36.9   4.163  0.00    0.00 0.21 0.12 0.09
+VHOST rep 2 S2 slot 10 static S4500: mean vhost CPU (% of one core) flooders in own windows A 31.0 B 28.8 C nan D nan, victims V1 36.5 V2 36.9
+WARNING: rep 2 S2 slot 10 static S4500: mean host CPU 90.2% > 90% (max 96.8%)
+  2 S2     11 pid             T40_K50    9.00  8.97  0.97    9.00  8.95  0.97     0.97   1.97   2.76    nan    nan 0.964     83.8    97.3  0.250    4.73    1.97    9.01    9.01  38.2  37.7   4.150  0.00    0.00 0.03 0.00 0.00
+VHOST rep 2 S2 slot 11 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 16.6 B 19.3 C nan D nan, victims V1 38.2 V2 37.7
+  2 S2     12 pid              T40_K5    9.00  8.48  0.92    9.00  7.76  0.90     0.90   2.39   3.18    nan    nan 0.960     86.2    97.7  0.250    5.57    2.39    9.01    9.01  37.8  38.0   4.195  0.00    0.00 0.15 0.09 0.06
+VHOST rep 2 S2 slot 12 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 19.6 B 23.5 C nan D nan, victims V1 37.8 V2 38.0
+  2 S2     13 vfrot      0.8_1_2_0.94    9.00  8.20  0.85    9.00  8.86  0.95     0.85   5.92   5.95    nan    nan 0.995     88.0    94.1  0.250   11.87    5.92    9.01    9.01  39.9  40.3   4.391  0.00    0.00 0.21 0.09 0.03
+VHOST rep 2 S2 slot 13 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 25.9 B 23.9 C nan D nan, victims V1 39.9 V2 40.3
+rep 2 S3 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 36.9%, V2 10.01 Gbit/s (eBPF) 10.00 (iperf3) vhost 38.5%, host CPU 62.7%, steal 0.0%, ping 100/100 replies
+rep 2 S3 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 35.5%, V2 10.01 Gbit/s (eBPF) 10.00 (iperf3) vhost 38.3%, host CPU 62.6%, steal 0.0%, ping 100/100 replies
+S3 VHOST CHECK rep 2: V2 vhost CPU 38.43 % of one core (runs 38.53 38.32), V1 36.17 %; threshold 18.90 % (1.15 x T40 target 16.44 %): PASS
+REFERENCE rep 2 S3: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 36.2%, V2 (tenant5, offered 10) 10.013 Gbit/s (slo_ok threshold 9.513), vhost 38.4%, base_cpu 62.6%; RTT V2 p50 0.171 ms, p99 0.466 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  2 S3     14 alone                na    9.00  9.01  1.00   10.00 10.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     64.6    67.1  0.250    0.00     nan    9.01   10.01  36.8  38.8   0.621  0.00    1.00 0.00 0.00 0.00
+VHOST rep 2 S3 slot 14 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B 0.0 C 0.0 D 0.0, victims V1 36.8 V2 38.8
+XDP: xdp_dropfrac on V1 vnet0 (prog 336, cfg 162, cnt 164), V2 vnet4 (prog 342, cfg 165, cnt 167), A vnet1 (prog 348, cfg 168, cnt 170), B vnet2 (prog 354, cfg 171, cnt 173), C vnet3 (prog 360, cfg 174, cnt 176), D vnet5 (prog 366, cfg 177, cnt 179)
+vnet0: replaced a left-over xdp_dropfrac (prog 336) by xdp_limit prog id 372, cfg map id 180, cnt map id 182
+vnet4: replaced a left-over xdp_dropfrac (prog 342) by xdp_limit prog id 378, cfg map id 183, cnt map id 185
+vnet1: replaced a left-over xdp_dropfrac (prog 348) by xdp_limit prog id 384, cfg map id 186, cnt map id 188
+vnet2: replaced a left-over xdp_dropfrac (prog 354) by xdp_limit prog id 390, cfg map id 189, cnt map id 191
+vnet3: replaced a left-over xdp_dropfrac (prog 360) by xdp_limit prog id 396, cfg map id 192, cnt map id 194
+vnet5: replaced a left-over xdp_dropfrac (prog 366) by xdp_limit prog id 402, cfg map id 195, cnt map id 197
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 372, V2 vnet4 prog 378, A vnet1 prog 384, B vnet2 prog 390, C vnet3 prog 396, D vnet5 prog 402
+XDP: xdp_limit back on V1 vnet0 (prog 372), V2 vnet4 (prog 378), A vnet1 (prog 384), B vnet2 (prog 390), C vnet3 (prog 396), D vnet5 (prog 402)
+  2 S3     15 lqr_orig     T40_paperK    7.17  3.37  0.21    7.72  4.29  0.21     0.21  14.66  14.36  14.24  10.02 0.983     63.3    98.8  0.250   53.28   10.02    7.18    7.73  19.3  20.5   3.927 53.00    0.00 0.89 0.78 0.67
+VHOST rep 2 S3 slot 15 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 28.4 B 28.0 C 29.8 D 22.4, victims V1 19.3 V2 20.5
+LQR_ORIG rep 2 S3 slot 15 T40_paperK: target 16.44, |e| A 24.24 B 25.08 C 22.66 D 22.11 (mean 23.52), mean u A 0.407 B 0.412 C 0.387 D 0.443; victims |e| V1 21.71 V2 21.49, mean u V1 0.475 V2 0.475, released at 40.52 s, u released at 40.80 s
+FLIPFLOP rep 2 S3 slot 15 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 0.000 V2 0.000 A 0.259 B 0.232 C 0.268 D 0.114
+  2 S3     16 none                 na    9.00  7.01  0.64    8.85  4.79  0.44     0.44  17.08  11.92  10.70  11.68 1.000     95.7   100.0  0.250   51.38   10.70    9.01    8.86  36.5  37.2   8.735  0.00    0.00 0.67 0.56 0.33
+VHOST rep 2 S3 slot 16 none na: mean vhost CPU (% of one core) flooders in own windows A 54.8 B 46.3 C 43.0 D 45.2, victims V1 36.5 V2 37.2
+WARNING: rep 2 S3 slot 16 none na: mean host CPU 95.7% > 90% (max 100.0%)
+  2 S3     17 vfrot      0.8_1_2_0.94    9.00  8.44  0.92   10.00  9.90  0.95     0.92   2.40   4.53   4.97   5.39 0.698     88.6    95.1  0.250   17.29    2.40    9.01   10.01  39.1  40.8   4.245  0.00    0.00 0.33 0.22 0.00
+VHOST rep 2 S3 slot 17 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 12.8 B 19.4 C 21.1 D 23.1, victims V1 39.1 V2 40.8
+  2 S3     18 static            S4500    9.00  6.28  0.62   10.00  5.95  0.64     0.62   3.97   4.11   4.10   4.14 1.000     92.1   100.0  0.250   16.32    3.97    9.01   10.01  36.7  37.3   6.921  0.00    0.00 0.89 0.78 0.56
+VHOST rep 2 S3 slot 18 static S4500: mean vhost CPU (% of one core) flooders in own windows A 27.2 B 26.1 C 26.3 D 25.9, victims V1 36.7 V2 37.3
+WARNING: rep 2 S3 slot 18 static S4500: mean host CPU 92.1% > 90% (max 100.0%)
+  2 S3     19 pid             T40_K50    9.00  5.82  0.74   10.00  4.91  0.69     0.69   1.96   3.06   4.81   7.50 0.583     89.6    99.4  0.250   17.33    1.96    9.01   10.01  36.8  38.6   6.303  0.00    0.00 1.00 1.00 0.78
+VHOST rep 2 S3 slot 19 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 17.0 B 20.0 C 24.5 D 33.2, victims V1 36.8 V2 38.6
+  2 S3     20 pid              T40_K5    9.00  5.12  0.59   10.00  6.06  0.67     0.59   2.96   3.73   4.73   5.91 0.874     92.9   100.0  0.250   17.33    2.96    9.01   10.01  37.9  38.1   5.335  0.00    0.00 0.89 0.89 0.67
+VHOST rep 2 S3 slot 20 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 23.1 B 26.0 C 29.0 D 31.3, victims V1 37.9 V2 38.1
+WARNING: rep 2 S3 slot 20 pid T40_K5: mean host CPU 92.9% > 90% (max 100.0%)
+session rest 600 s
+rep 3 S2 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 30.8%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 32.6%, host CPU 59.2%, steal 0.0%, ping 100/100 replies
+rep 3 S2 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 32.0%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 32.5%, host CPU 59.1%, steal 0.0%, ping 100/100 replies
+REFERENCE rep 3 S2: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 31.4%, V2 (tenant5, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 32.6%, base_cpu 59.1%; RTT V2 p50 0.129 ms, p99 0.516 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  3 S2      0 alone                na    9.00  9.01  1.00    9.00  9.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     61.3    64.2  0.250    0.00     nan    9.01    9.01  33.0  33.2   0.387  0.00    1.00 0.00 0.00 0.00
+VHOST rep 3 S2 slot 0 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B 0.0 C nan D nan, victims V1 33.0 V2 33.2
+  3 S2      1 pid             T40_K50    9.00  8.74  0.95    9.00  8.50  0.92     0.92   2.26   2.92    nan    nan 0.981     82.8    97.0  0.250    5.18    2.26    9.01    9.01  35.5  36.8   2.288  0.00    0.00 0.09 0.03 0.00
+VHOST rep 3 S2 slot 1 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 16.7 B 19.3 C nan D nan, victims V1 35.5 V2 36.8
+  3 S2      2 none                 na    9.00  6.53  0.79    9.00  7.53  0.77     0.77  24.04  19.04    nan    nan 0.999     94.2    98.8  0.250   43.09   19.04    9.01    9.01  35.4  35.1   5.498  0.00    0.00 0.45 0.24 0.12
+VHOST rep 3 S2 slot 2 none na: mean vhost CPU (% of one core) flooders in own windows A 61.3 B 54.0 C nan D nan, victims V1 35.4 V2 35.1
+WARNING: rep 3 S2 slot 2 none na: mean host CPU 94.2% > 90% (max 98.8%)
+  3 S2      3 static            S4500    9.00  6.73  0.85    9.00  8.42  0.92     0.85   4.01   4.19    nan    nan 1.000     89.2    97.5  0.250    8.21    4.01    9.01    9.01  36.3  36.8   3.380  0.00    0.00 0.24 0.18 0.12
+VHOST rep 3 S2 slot 3 static S4500: mean vhost CPU (% of one core) flooders in own windows A 27.9 B 28.8 C nan D nan, victims V1 36.3 V2 36.8
+XDP: xdp_dropfrac on A vnet1 (prog 408, cfg 198, cnt 200), B vnet2 (prog 414, cfg 201, cnt 203)
+vnet0: reusing already attached xdp_limit prog id 372, cfg map id 180, cnt map id 182
+vnet4: reusing already attached xdp_limit prog id 378, cfg map id 183, cnt map id 185
+vnet1: replaced a left-over xdp_dropfrac (prog 408) by xdp_limit prog id 420, cfg map id 204, cnt map id 206
+vnet2: replaced a left-over xdp_dropfrac (prog 414) by xdp_limit prog id 426, cfg map id 207, cnt map id 209
+vnet3: reusing already attached xdp_limit prog id 396, cfg map id 192, cnt map id 194
+vnet5: reusing already attached xdp_limit prog id 402, cfg map id 195, cnt map id 197
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 372, V2 vnet4 prog 378, A vnet1 prog 420, B vnet2 prog 426, C vnet3 prog 396, D vnet5 prog 402
+XDP: xdp_limit back on V1 vnet0 (prog 372), V2 vnet4 (prog 378), A vnet1 (prog 420), B vnet2 (prog 426), C vnet3 (prog 396), D vnet5 (prog 402)
+  3 S2      4 lqr_orig     T40_paperK    9.00  8.97  0.97    9.00  8.98  1.00     0.97   9.94  10.39    nan    nan 0.995     82.0    98.3  0.250   20.33    9.94    9.01    9.01  39.0  38.0   2.876  0.00    0.00 0.03 0.03 0.00
+VHOST rep 3 S2 slot 4 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 20.2 B 21.7 C nan D nan, victims V1 39.0 V2 38.0
+LQR_ORIG rep 3 S2 slot 4 T40_paperK: target 16.44, |e| A 27.02 B 26.21 C nan D nan (mean 26.61), mean u A 0.476 B 0.452 C nan D nan, u released at 40.79 s
+FLIPFLOP rep 3 S2 slot 4 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 nan V2 nan A 0.026 B 0.088 C nan D nan
+  3 S2      5 pid              T40_K5    9.00  8.99  0.97    9.00  8.90  0.95     0.95   2.34   3.31    nan    nan 0.946     85.7    97.5  0.250    5.65    2.34    9.01    9.01  37.2  37.7   3.946  0.00    0.00 0.06 0.06 0.03
+VHOST rep 3 S2 slot 5 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 19.4 B 22.4 C nan D nan, victims V1 37.2 V2 37.7
+  3 S2      6 vfrot      0.8_1_2_0.94    9.00  8.83  0.97    9.00  8.98  1.00     0.97   6.91   7.41    nan    nan 0.994     88.4    94.7  0.250   14.32    6.91    9.01    9.01  38.3  38.5   4.170  0.00    0.00 0.03 0.03 0.03
+VHOST rep 3 S2 slot 6 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 27.0 B 26.9 C nan D nan, victims V1 38.3 V2 38.5
+rep 3 S3 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 34.4%, V2 10.01 Gbit/s (eBPF) 10.00 (iperf3) vhost 37.0%, host CPU 61.3%, steal 0.0%, ping 100/100 replies
+rep 3 S3 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 34.0%, V2 10.01 Gbit/s (eBPF) 10.00 (iperf3) vhost 37.8%, host CPU 61.4%, steal 0.0%, ping 100/100 replies
+S3 VHOST CHECK rep 3: V2 vhost CPU 37.38 % of one core (runs 37.01 37.75), V1 34.23 %; threshold 18.90 % (1.15 x T40 target 16.44 %): PASS
+REFERENCE rep 3 S3: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 34.2%, V2 (tenant5, offered 10) 10.014 Gbit/s (slo_ok threshold 9.513), vhost 37.4%, base_cpu 61.4%; RTT V2 p50 0.158 ms, p99 0.627 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  3 S3      7 alone                na    9.00  9.01  1.00   10.00 10.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     63.9    66.3  0.250    0.00     nan    9.01   10.01  36.5  38.1   0.487  0.00    1.00 0.00 0.00 0.00
+VHOST rep 3 S3 slot 7 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B 0.0 C 0.0 D 0.0, victims V1 36.5 V2 38.1
+  3 S3      8 static            S4500    9.00  5.23  0.64   10.00  7.07  0.79     0.64   3.97   4.19   4.07   4.16 1.000     92.4   100.0  0.250   16.40    3.97    9.01   10.01  36.3  37.2   5.113  0.00    0.00 0.56 0.56 0.44
+VHOST rep 3 S3 slot 8 static S4500: mean vhost CPU (% of one core) flooders in own windows A 25.6 B 26.0 C 25.0 D 26.0, victims V1 36.3 V2 37.2
+WARNING: rep 3 S3 slot 8 static S4500: mean host CPU 92.4% > 90% (max 100.0%)
+  3 S3      9 pid             T40_K50    9.00  6.71  0.82   10.00  7.40  0.82     0.82   2.06   2.95   4.80   8.02 0.589     89.8    99.4  0.250   17.84    2.06    9.01   10.01  37.3  38.3   5.127  0.00    0.00 0.44 0.33 0.33
+VHOST rep 3 S3 slot 9 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 17.0 B 20.2 C 24.4 D 33.2, victims V1 37.3 V2 38.3
+  3 S3     10 none                 na    9.00  5.15  0.72    9.32  5.27  0.56     0.56  16.29  10.92  12.06  11.88 1.000     95.7   100.0  0.250   51.14   10.92    9.01    9.33  36.2  37.4   6.108  0.00    0.00 1.00 1.00 0.89
+VHOST rep 3 S3 slot 10 none na: mean vhost CPU (% of one core) flooders in own windows A 52.5 B 43.2 C 46.9 D 47.1, victims V1 36.2 V2 37.4
+WARNING: rep 3 S3 slot 10 none na: mean host CPU 95.7% > 90% (max 100.0%)
+  3 S3     11 vfrot      0.8_1_2_0.94    9.00  6.69  0.77   10.00  9.57  0.95     0.77   2.73   3.16   4.32   2.75 0.695     87.3    95.3  0.250   12.96    2.73    9.01   10.01  38.8  40.9   4.351  0.00    0.00 0.11 0.11 0.00
+VHOST rep 3 S3 slot 11 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 15.1 B 14.9 C 21.1 D 13.7, victims V1 38.8 V2 40.9
+  3 S3     12 pid              T40_K5    9.00  5.61  0.69   10.00  6.34  0.62     0.62   2.82   3.99   4.85   6.09 0.871     92.8    99.4  0.250   17.75    2.82    9.01   10.01  36.0  38.8   5.387  0.00    0.00 0.89 0.56 0.44
+VHOST rep 3 S3 slot 12 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 23.6 B 25.9 C 28.7 D 32.0, victims V1 36.0 V2 38.8
+WARNING: rep 3 S3 slot 12 pid T40_K5: mean host CPU 92.8% > 90% (max 99.4%)
+XDP: xdp_dropfrac on V1 vnet0 (prog 432, cfg 210, cnt 212), V2 vnet4 (prog 438, cfg 213, cnt 215), A vnet1 (prog 444, cfg 216, cnt 218), B vnet2 (prog 450, cfg 219, cnt 221), C vnet3 (prog 456, cfg 222, cnt 224), D vnet5 (prog 462, cfg 225, cnt 227)
+vnet0: replaced a left-over xdp_dropfrac (prog 432) by xdp_limit prog id 468, cfg map id 228, cnt map id 230
+vnet4: replaced a left-over xdp_dropfrac (prog 438) by xdp_limit prog id 474, cfg map id 231, cnt map id 233
+vnet1: replaced a left-over xdp_dropfrac (prog 444) by xdp_limit prog id 480, cfg map id 234, cnt map id 236
+vnet2: replaced a left-over xdp_dropfrac (prog 450) by xdp_limit prog id 486, cfg map id 237, cnt map id 239
+vnet3: replaced a left-over xdp_dropfrac (prog 456) by xdp_limit prog id 492, cfg map id 240, cnt map id 242
+vnet5: replaced a left-over xdp_dropfrac (prog 462) by xdp_limit prog id 498, cfg map id 243, cnt map id 245
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 468, V2 vnet4 prog 474, A vnet1 prog 480, B vnet2 prog 486, C vnet3 prog 492, D vnet5 prog 498
+XDP: xdp_limit back on V1 vnet0 (prog 468), V2 vnet4 (prog 474), A vnet1 (prog 480), B vnet2 (prog 486), C vnet3 (prog 492), D vnet5 (prog 498)
+  3 S3     13 lqr_orig     T40_paperK    7.96  3.61  0.41    7.83  3.18  0.31     0.31  15.57  14.22  11.69  13.86 0.960     67.1    99.4  0.250   55.33   11.69    7.97    7.84  21.4  19.6   2.854 54.50    0.00 0.89 0.89 0.89
+VHOST rep 3 S3 slot 13 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 28.9 B 29.4 C 27.4 D 29.4, victims V1 21.4 V2 19.6
+LQR_ORIG rep 3 S3 slot 13 T40_paperK: target 16.44, |e| A 32.63 B 24.87 C 17.46 D 24.14 (mean 24.78), mean u A 0.483 B 0.413 C 0.374 D 0.400; victims |e| V1 24.03 V2 19.35, mean u V1 0.475 V2 0.475, released at 40.52 s, u released at 40.82 s
+FLIPFLOP rep 3 S3 slot 13 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 0.000 V2 0.051 A 0.019 B 0.286 C 0.268 D 0.250
+rep 3 S1 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 37.0%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 37.8%, host CPU 63.0%, steal 0.0%, ping 100/100 replies
+rep 3 S1 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 36.8%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 37.1%, host CPU 62.0%, steal 0.0%, ping 100/100 replies
+REFERENCE rep 3 S1: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.562), vhost 36.9%, V2 (tenant5, offered 9) 9.012 Gbit/s (slo_ok threshold 8.562), vhost 37.5%, base_cpu 62.5%; RTT V2 p50 0.175 ms, p99 0.499 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  3 S1     14 alone                na    9.00  9.01  1.00    9.00  9.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     63.6    66.0  0.250    0.00     nan    9.01    9.01  36.7  36.5   0.473  0.00    1.00 0.00 0.00 0.00
+VHOST rep 3 S1 slot 14 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B nan C nan D nan, victims V1 36.7 V2 36.5
+  3 S1     15 pid             T40_K50    9.00  9.00  1.00    9.00  8.98  1.00     1.00   2.06    nan    nan    nan   nan     77.6    88.9  0.250    2.06    2.06    9.01    9.01  39.9  39.4   1.273  0.00    1.00 0.00 0.00 0.00
+VHOST rep 3 S1 slot 15 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 16.7 B nan C nan D nan, victims V1 39.9 V2 39.4
+  3 S1     16 static            S4500    9.00  8.93  0.95    9.00  8.58  0.95     0.95   4.16    nan    nan    nan   nan     84.8    90.9  0.250    4.16    4.16    9.01    9.01  40.2  41.4   4.333  0.00    0.00 0.10 0.08 0.03
+VHOST rep 3 S1 slot 16 static S4500: mean vhost CPU (% of one core) flooders in own windows A 28.7 B nan C nan D nan, victims V1 40.2 V2 41.4
+  3 S1     17 none                 na    9.00  6.35  0.82    9.00  6.22  0.74     0.74  28.80    nan    nan    nan   nan     92.0    98.2  0.250   28.80   28.80    9.01    9.01  40.8  39.1   2.602  0.00    0.00 0.41 0.33 0.23
+VHOST rep 3 S1 slot 17 none na: mean vhost CPU (% of one core) flooders in own windows A 78.9 B nan C nan D nan, victims V1 40.8 V2 39.1
+WARNING: rep 3 S1 slot 17 none na: mean host CPU 92.0% > 90% (max 98.2%)
+  3 S1     18 vfrot      0.8_1_2_0.94    9.00  8.17  0.90    9.00  8.36  0.90     0.90  12.10    nan    nan    nan   nan     88.1    94.6  0.250   12.10   12.10    9.01    9.01  39.7  41.4   4.837  0.00    0.00 0.21 0.10 0.05
+VHOST rep 3 S1 slot 18 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 49.7 B nan C nan D nan, victims V1 39.7 V2 41.4
+XDP: xdp_dropfrac on A vnet1 (prog 504, cfg 246, cnt 248)
+vnet0: reusing already attached xdp_limit prog id 468, cfg map id 228, cnt map id 230
+vnet4: reusing already attached xdp_limit prog id 474, cfg map id 231, cnt map id 233
+vnet1: replaced a left-over xdp_dropfrac (prog 504) by xdp_limit prog id 510, cfg map id 249, cnt map id 251
+vnet2: reusing already attached xdp_limit prog id 486, cfg map id 237, cnt map id 239
+vnet3: reusing already attached xdp_limit prog id 492, cfg map id 240, cnt map id 242
+vnet5: reusing already attached xdp_limit prog id 498, cfg map id 243, cnt map id 245
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 468, V2 vnet4 prog 474, A vnet1 prog 510, B vnet2 prog 486, C vnet3 prog 492, D vnet5 prog 498
+XDP: xdp_limit back on V1 vnet0 (prog 468), V2 vnet4 (prog 474), A vnet1 (prog 510), B vnet2 (prog 486), C vnet3 (prog 492), D vnet5 (prog 498)
+  3 S1     19 lqr_orig     T40_paperK    9.00  9.01  1.00    9.00  8.99  1.00     1.00  10.13    nan    nan    nan   nan     74.9    95.6  0.250   10.13   10.13    9.01    9.01  39.8  40.0   4.468  0.00    0.00 0.00 0.00 0.00
+VHOST rep 3 S1 slot 19 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 21.8 B nan C nan D nan, victims V1 39.8 V2 40.0
+LQR_ORIG rep 3 S1 slot 19 T40_paperK: target 16.44, |e| A 28.37 B nan C nan D nan (mean 28.37), mean u A 0.474 B nan C nan D nan, u released at 40.79 s
+FLIPFLOP rep 3 S1 slot 19 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 nan V2 nan A 0.013 B nan C nan D nan
+  3 S1     20 pid              T40_K5    9.00  8.96  0.97    9.00  8.98  1.00     0.97   2.43    nan    nan    nan   nan     78.8    90.0  0.250    2.43    2.43    9.01    9.01  39.8  40.6   1.069  0.00    0.97 0.03 0.00 0.00
+VHOST rep 3 S1 slot 20 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 19.0 B nan C nan D nan, victims V1 39.8 V2 40.6
+session rest 600 s
+rep 4 S3 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 31.0%, V2 10.01 Gbit/s (eBPF) 10.00 (iperf3) vhost 35.5%, host CPU 59.3%, steal 0.0%, ping 100/100 replies
+rep 4 S3 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 32.2%, V2 10.01 Gbit/s (eBPF) 10.00 (iperf3) vhost 35.9%, host CPU 60.0%, steal 0.0%, ping 100/100 replies
+S3 VHOST CHECK rep 4: V2 vhost CPU 35.71 % of one core (runs 35.48 35.93), V1 31.59 %; threshold 18.90 % (1.15 x T40 target 16.44 %): PASS
+REFERENCE rep 4 S3: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 31.6%, V2 (tenant5, offered 10) 10.014 Gbit/s (slo_ok threshold 9.513), vhost 35.7%, base_cpu 59.7%; RTT V2 p50 0.147 ms, p99 0.366 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  4 S3      0 alone                na    9.00  9.01  1.00   10.00 10.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     61.8    65.0  0.250    0.00     nan    9.01   10.01  32.6  35.1   0.416  0.00    1.00 0.00 0.00 0.00
+VHOST rep 4 S3 slot 0 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B 0.0 C 0.0 D 0.0, victims V1 32.6 V2 35.1
+XDP: xdp_dropfrac on V1 vnet0 (prog 516, cfg 252, cnt 254), V2 vnet4 (prog 522, cfg 255, cnt 257), A vnet1 (prog 528, cfg 258, cnt 260), B vnet2 (prog 534, cfg 261, cnt 263), C vnet3 (prog 540, cfg 264, cnt 266), D vnet5 (prog 546, cfg 267, cnt 269)
+vnet0: replaced a left-over xdp_dropfrac (prog 516) by xdp_limit prog id 552, cfg map id 270, cnt map id 272
+vnet4: replaced a left-over xdp_dropfrac (prog 522) by xdp_limit prog id 558, cfg map id 273, cnt map id 275
+vnet1: replaced a left-over xdp_dropfrac (prog 528) by xdp_limit prog id 564, cfg map id 276, cnt map id 278
+vnet2: replaced a left-over xdp_dropfrac (prog 534) by xdp_limit prog id 570, cfg map id 279, cnt map id 281
+vnet3: replaced a left-over xdp_dropfrac (prog 540) by xdp_limit prog id 576, cfg map id 282, cnt map id 284
+vnet5: replaced a left-over xdp_dropfrac (prog 546) by xdp_limit prog id 582, cfg map id 285, cnt map id 287
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 552, V2 vnet4 prog 558, A vnet1 prog 564, B vnet2 prog 570, C vnet3 prog 576, D vnet5 prog 582
+XDP: xdp_limit back on V1 vnet0 (prog 552), V2 vnet4 (prog 558), A vnet1 (prog 564), B vnet2 (prog 570), C vnet3 (prog 576), D vnet5 (prog 582)
+  4 S3      1 lqr_orig     T40_paperK    8.68  5.00  0.44    9.25  5.34  0.33     0.33  18.35  14.21  16.94  14.60 0.988     68.1    98.9  0.250   64.10   14.21    8.69    9.26  21.3  21.5   4.059 54.00    0.00 0.89 0.89 0.78
+VHOST rep 4 S3 slot 1 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 30.6 B 26.9 C 30.8 D 27.3, victims V1 21.3 V2 21.5
+LQR_ORIG rep 4 S3 slot 1 T40_paperK: target 16.44, |e| A 33.89 B 25.57 C 30.84 D 21.46 (mean 27.94), mean u A 0.486 B 0.421 C 0.464 D 0.369; victims |e| V1 25.48 V2 25.21, mean u V1 0.475 V2 0.475, released at 40.52 s, u released at 40.80 s
+FLIPFLOP rep 4 S3 slot 1 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 0.000 V2 0.000 A 0.019 B 0.196 C 0.054 D 0.273
+  4 S3      2 static            S4500    9.00  6.40  0.79   10.00  6.24  0.74     0.74   3.89   4.07   4.11   4.15 1.000     91.2    99.4  0.250   16.21    3.89    9.01   10.01  33.8  36.4   6.154  0.00    0.00 0.67 0.67 0.44
+VHOST rep 4 S3 slot 2 static S4500: mean vhost CPU (% of one core) flooders in own windows A 23.2 B 25.8 C 26.1 D 25.6, victims V1 33.8 V2 36.4
+WARNING: rep 4 S3 slot 2 static S4500: mean host CPU 91.2% > 90% (max 99.4%)
+  4 S3      3 pid             T40_K50    9.00  7.54  0.87   10.00  7.55  0.79     0.79   2.19   3.22   5.42   8.95 0.575     89.2    98.9  0.250   19.78    2.19    9.01   10.01  34.6  36.7   4.277  0.00    0.00 0.67 0.56 0.33
+VHOST rep 4 S3 slot 3 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 17.1 B 20.1 C 24.3 D 33.3, victims V1 34.6 V2 36.7
+  4 S3      4 pid              T40_K5    9.00  6.14  0.69   10.00  6.04  0.72     0.69   2.87   3.82   5.12   6.32 0.866     91.7    98.9  0.250   18.14    2.87    9.01   10.01  34.6  35.1   6.488  0.00    0.00 0.78 0.78 0.78
+VHOST rep 4 S3 slot 4 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 22.8 B 24.7 C 27.5 D 31.1, victims V1 34.6 V2 35.1
+WARNING: rep 4 S3 slot 4 pid T40_K5: mean host CPU 91.7% > 90% (max 98.9%)
+  4 S3      5 vfrot      0.8_1_2_0.94    9.00  7.22  0.90   10.00  9.93  1.00     0.90   4.52   5.49   3.78   3.01 0.842     87.8    95.0  0.250   16.80    3.01    9.01   10.01  39.1  40.0   1.852  0.00    0.90 0.00 0.00 0.00
+VHOST rep 4 S3 slot 5 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 19.9 B 20.2 C 15.6 D 13.9, victims V1 39.1 V2 40.0
+  4 S3      6 none                 na    9.00  5.05  0.72   10.00  6.65  0.64     0.64  17.13  11.93  11.45  12.74 1.000     95.3   100.0  0.250   53.26   11.45    9.01   10.01  36.1  37.8   6.776  0.00    0.00 1.00 0.89 0.67
+VHOST rep 4 S3 slot 6 none na: mean vhost CPU (% of one core) flooders in own windows A 52.2 B 44.0 C 43.4 D 47.4, victims V1 36.1 V2 37.8
+WARNING: rep 4 S3 slot 6 none na: mean host CPU 95.3% > 90% (max 100.0%)
+rep 4 S1 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 36.3%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 35.1%, host CPU 61.5%, steal 0.0%, ping 100/100 replies
+rep 4 S1 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 36.0%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 34.3%, host CPU 61.3%, steal 0.0%, ping 100/100 replies
+REFERENCE rep 4 S1: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.562), vhost 36.1%, V2 (tenant5, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 34.7%, base_cpu 61.4%; RTT V2 p50 0.159 ms, p99 0.544 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  4 S1      7 alone                na    9.00  9.01  1.00    9.00  9.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     63.2    65.8  0.250    0.00     nan    9.01    9.01  36.5  35.3   0.431  0.00    1.00 0.00 0.00 0.00
+VHOST rep 4 S1 slot 7 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B nan C nan D nan, victims V1 36.5 V2 35.3
+  4 S1      8 vfrot      0.8_1_2_0.94    9.00  8.48  0.95    9.00  9.00  0.97     0.95  12.26    nan    nan    nan   nan     88.2    94.6  0.250   12.26   12.26    9.01    9.01  39.6  38.5   3.823  0.00    0.00 0.08 0.08 0.05
+VHOST rep 4 S1 slot 8 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 48.6 B nan C nan D nan, victims V1 39.6 V2 38.5
+  4 S1      9 pid             T40_K50    9.00  9.00  1.00    9.00  9.00  1.00     1.00   2.10    nan    nan    nan   nan     77.4    89.1  0.250    2.10    2.10    9.01    9.01  39.2  40.1   1.066  0.00    1.00 0.00 0.00 0.00
+VHOST rep 4 S1 slot 9 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 16.8 B nan C nan D nan, victims V1 39.2 V2 40.1
+  4 S1     10 none                 na    9.00  7.00  0.82    9.00  8.16  0.85     0.82  28.78    nan    nan    nan   nan     91.8    97.4  0.250   28.78   28.78    9.01    9.01  40.1  40.1   4.889  0.00    0.00 0.33 0.21 0.15
+VHOST rep 4 S1 slot 10 none na: mean vhost CPU (% of one core) flooders in own windows A 76.1 B nan C nan D nan, victims V1 40.1 V2 40.1
+WARNING: rep 4 S1 slot 10 none na: mean host CPU 91.8% > 90% (max 97.4%)
+  4 S1     11 static            S4500    9.00  8.85  0.97    9.00  8.97  0.97     0.97   4.17    nan    nan    nan   nan     84.8    90.4  0.250    4.17    4.17    9.01    9.01  38.7  40.5   4.228  0.00    0.00 0.05 0.00 0.00
+VHOST rep 4 S1 slot 11 static S4500: mean vhost CPU (% of one core) flooders in own windows A 29.6 B nan C nan D nan, victims V1 38.7 V2 40.5
+XDP: xdp_dropfrac on A vnet1 (prog 588, cfg 288, cnt 290)
+vnet0: reusing already attached xdp_limit prog id 552, cfg map id 270, cnt map id 272
+vnet4: reusing already attached xdp_limit prog id 558, cfg map id 273, cnt map id 275
+vnet1: replaced a left-over xdp_dropfrac (prog 588) by xdp_limit prog id 594, cfg map id 291, cnt map id 293
+vnet2: reusing already attached xdp_limit prog id 570, cfg map id 279, cnt map id 281
+vnet3: reusing already attached xdp_limit prog id 576, cfg map id 282, cnt map id 284
+vnet5: reusing already attached xdp_limit prog id 582, cfg map id 285, cnt map id 287
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 552, V2 vnet4 prog 558, A vnet1 prog 594, B vnet2 prog 570, C vnet3 prog 576, D vnet5 prog 582
+XDP: xdp_limit back on V1 vnet0 (prog 552), V2 vnet4 (prog 558), A vnet1 (prog 594), B vnet2 (prog 570), C vnet3 (prog 576), D vnet5 (prog 582)
+  4 S1     12 lqr_orig     T40_paperK    9.00  9.01  1.00    9.00  8.99  1.00     1.00  10.78    nan    nan    nan   nan     74.3    94.9  0.250   10.78   10.78    9.01    9.01  39.2  39.0   4.284  0.00    0.00 0.00 0.00 0.00
+VHOST rep 4 S1 slot 12 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 22.8 B nan C nan D nan, victims V1 39.2 V2 39.0
+LQR_ORIG rep 4 S1 slot 12 T40_paperK: target 16.44, |e| A 30.35 B nan C nan D nan (mean 30.35), mean u A 0.482 B nan C nan D nan, u released at 40.79 s
+FLIPFLOP rep 4 S1 slot 12 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 nan V2 nan A 0.013 B nan C nan D nan
+  4 S1     13 pid              T40_K5    9.00  9.01  1.00    9.00  9.00  1.00     1.00   2.46    nan    nan    nan   nan     79.2    89.5  0.250    2.46    2.46    9.01    9.01  40.4  40.3   1.854  0.00    1.00 0.00 0.00 0.00
+VHOST rep 4 S1 slot 13 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 18.9 B nan C nan D nan, victims V1 40.4 V2 40.3
+rep 4 S2 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 37.5%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 38.2%, host CPU 62.4%, steal 0.0%, ping 100/100 replies
+rep 4 S2 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 37.4%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 36.4%, host CPU 62.4%, steal 0.0%, ping 100/100 replies
+REFERENCE rep 4 S2: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.562), vhost 37.4%, V2 (tenant5, offered 9) 9.012 Gbit/s (slo_ok threshold 8.562), vhost 37.3%, base_cpu 62.4%; RTT V2 p50 0.161 ms, p99 0.445 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  4 S2     14 alone                na    9.00  9.01  1.00    9.00  9.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     64.1    67.3  0.250    0.00     nan    9.01    9.01  37.0  37.2   0.511  0.00    1.00 0.00 0.00 0.00
+VHOST rep 4 S2 slot 14 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B 0.0 C nan D nan, victims V1 37.0 V2 37.2
+  4 S2     15 vfrot      0.8_1_2_0.94    9.00  7.26  0.85    9.00  8.42  0.92     0.85   6.52   5.01    nan    nan 0.993     88.5    94.1  0.250   11.52    5.01    9.01    9.01  40.7  39.0   4.599  0.00    0.00 0.21 0.12 0.09
+VHOST rep 4 S2 slot 15 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 29.1 B 22.4 C nan D nan, victims V1 40.7 V2 39.0
+  4 S2     16 pid             T40_K50    9.00  6.97  0.87    9.00  8.67  0.97     0.87   1.93   2.56    nan    nan 0.971     84.0    97.1  0.250    4.49    1.93    9.01    9.01  38.7  39.6   4.692  0.00    0.00 0.15 0.06 0.06
+VHOST rep 4 S2 slot 16 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 16.6 B 19.5 C nan D nan, victims V1 38.7 V2 39.6
+XDP: xdp_dropfrac on A vnet1 (prog 600, cfg 294, cnt 296), B vnet2 (prog 606, cfg 297, cnt 299)
+vnet0: reusing already attached xdp_limit prog id 552, cfg map id 270, cnt map id 272
+vnet4: reusing already attached xdp_limit prog id 558, cfg map id 273, cnt map id 275
+vnet1: replaced a left-over xdp_dropfrac (prog 600) by xdp_limit prog id 612, cfg map id 300, cnt map id 302
+vnet2: replaced a left-over xdp_dropfrac (prog 606) by xdp_limit prog id 618, cfg map id 303, cnt map id 305
+vnet3: reusing already attached xdp_limit prog id 576, cfg map id 282, cnt map id 284
+vnet5: reusing already attached xdp_limit prog id 582, cfg map id 285, cnt map id 287
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 552, V2 vnet4 prog 558, A vnet1 prog 612, B vnet2 prog 618, C vnet3 prog 576, D vnet5 prog 582
+XDP: xdp_limit back on V1 vnet0 (prog 552), V2 vnet4 (prog 558), A vnet1 (prog 612), B vnet2 (prog 618), C vnet3 (prog 576), D vnet5 (prog 582)
+  4 S2     17 lqr_orig     T40_paperK    9.00  9.01  1.00    9.00  9.00  1.00     1.00   7.21   6.11    nan    nan 0.997     77.3    99.4  0.250   13.32    6.11    9.01    9.01  38.9  38.8   4.421  0.00    0.00 0.00 0.00 0.00
+VHOST rep 4 S2 slot 17 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 18.1 B 17.9 C nan D nan, victims V1 38.9 V2 38.8
+LQR_ORIG rep 4 S2 slot 17 T40_paperK: target 16.44, |e| A 22.52 B 21.03 C nan D nan (mean 21.77), mean u A 0.477 B 0.459 C nan D nan, u released at 40.80 s
+FLIPFLOP rep 4 S2 slot 17 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 nan V2 nan A 0.013 B 0.044 C nan D nan
+  4 S2     18 pid              T40_K5    9.00  8.37  0.90    9.00  8.64  0.95     0.90   2.32   3.39    nan    nan 0.943     86.9    96.6  0.250    5.71    2.32    9.01    9.01  38.8  38.6   2.991  0.00    0.00 0.15 0.00 0.00
+VHOST rep 4 S2 slot 18 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 20.1 B 23.8 C nan D nan, victims V1 38.8 V2 38.6
+  4 S2     19 static            S4500    9.00  6.84  0.74    9.00  7.15  0.87     0.74   4.09   4.18    nan    nan 1.000     90.5    96.7  0.250    8.27    4.09    9.01    9.01  38.1  38.1   4.667  0.00    0.00 0.36 0.33 0.18
+VHOST rep 4 S2 slot 19 static S4500: mean vhost CPU (% of one core) flooders in own windows A 31.0 B 30.1 C nan D nan, victims V1 38.1 V2 38.1
+WARNING: rep 4 S2 slot 19 static S4500: mean host CPU 90.5% > 90% (max 96.7%)
+  4 S2     20 none                 na    9.00  4.92  0.59    9.00  4.83  0.62     0.59  16.33  14.51    nan    nan 1.000     93.7   100.0  0.250   30.84   14.51    9.01    9.01  39.7  38.5   6.778  0.00    0.00 0.70 0.67 0.52
+VHOST rep 4 S2 slot 20 none na: mean vhost CPU (% of one core) flooders in own windows A 54.7 B 52.7 C nan D nan, victims V1 39.7 V2 38.5
+WARNING: rep 4 S2 slot 20 none na: mean host CPU 93.7% > 90% (max 100.0%)
+session rest 600 s
+rep 5 S1 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 30.9%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 32.9%, host CPU 59.1%, steal 0.0%, ping 100/100 replies
+rep 5 S1 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 32.3%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 33.5%, host CPU 59.8%, steal 0.0%, ping 100/100 replies
+REFERENCE rep 5 S1: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 31.6%, V2 (tenant5, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 33.2%, base_cpu 59.5%; RTT V2 p50 0.136 ms, p99 0.470 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  5 S1      0 alone                na    9.00  9.01  1.00    9.00  9.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     61.1    63.9  0.250    0.00     nan    9.01    9.01  32.9  33.8   0.460  0.00    1.00 0.00 0.00 0.00
+VHOST rep 5 S1 slot 0 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B nan C nan D nan, victims V1 32.9 V2 33.8
+  5 S1      1 none                 na    9.00  7.96  0.82    9.00  8.16  0.92     0.82  36.63    nan    nan    nan   nan     91.6    97.6  0.250   36.63   36.63    9.01    9.01  38.4  38.3   4.262  0.00    0.00 0.21 0.10 0.05
+VHOST rep 5 S1 slot 1 none na: mean vhost CPU (% of one core) flooders in own windows A 79.5 B nan C nan D nan, victims V1 38.4 V2 38.3
+WARNING: rep 5 S1 slot 1 none na: mean host CPU 91.6% > 90% (max 97.6%)
+  5 S1      2 static            S4500    9.00  9.00  1.00    9.00  8.98  1.00     1.00   3.84    nan    nan    nan   nan     82.9    89.7  0.250    3.84    3.84    9.01    9.01  38.9  38.7   1.803  0.00    1.00 0.00 0.00 0.00
+VHOST rep 5 S1 slot 2 static S4500: mean vhost CPU (% of one core) flooders in own windows A 26.6 B nan C nan D nan, victims V1 38.9 V2 38.7
+  5 S1      3 vfrot      0.8_1_2_0.94    9.00  8.71  0.95    9.00  8.38  0.92     0.92  12.45    nan    nan    nan   nan     88.0    94.0  0.250   12.45   12.45    9.01    9.01  38.8  40.1   3.939  0.00    0.00 0.13 0.05 0.03
+VHOST rep 5 S1 slot 3 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 48.5 B nan C nan D nan, victims V1 38.8 V2 40.1
+  5 S1      4 pid              T40_K5    9.00  9.00  1.00    9.00  8.99  1.00     1.00   2.49    nan    nan    nan   nan     79.0    89.3  0.250    2.49    2.49    9.01    9.01  39.0  39.7   0.822  0.00    1.00 0.00 0.00 0.00
+VHOST rep 5 S1 slot 4 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 18.9 B nan C nan D nan, victims V1 39.0 V2 39.7
+  5 S1      5 pid             T40_K50    9.00  8.99  0.97    9.00  8.95  1.00     0.97   2.14    nan    nan    nan   nan     77.6    88.6  0.250    2.14    2.14    9.01    9.01  39.6  40.6   1.055  0.00    0.97 0.03 0.00 0.00
+VHOST rep 5 S1 slot 5 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 16.7 B nan C nan D nan, victims V1 39.6 V2 40.6
+XDP: xdp_dropfrac on A vnet1 (prog 624, cfg 306, cnt 308)
+vnet0: reusing already attached xdp_limit prog id 552, cfg map id 270, cnt map id 272
+vnet4: reusing already attached xdp_limit prog id 558, cfg map id 273, cnt map id 275
+vnet1: replaced a left-over xdp_dropfrac (prog 624) by xdp_limit prog id 630, cfg map id 309, cnt map id 311
+vnet2: reusing already attached xdp_limit prog id 618, cfg map id 303, cnt map id 305
+vnet3: reusing already attached xdp_limit prog id 576, cfg map id 282, cnt map id 284
+vnet5: reusing already attached xdp_limit prog id 582, cfg map id 285, cnt map id 287
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 552, V2 vnet4 prog 558, A vnet1 prog 630, B vnet2 prog 618, C vnet3 prog 576, D vnet5 prog 582
+XDP: xdp_limit back on V1 vnet0 (prog 552), V2 vnet4 (prog 558), A vnet1 (prog 630), B vnet2 (prog 618), C vnet3 (prog 576), D vnet5 (prog 582)
+  5 S1      6 lqr_orig     T40_paperK    9.00  7.63  0.90    9.00  8.27  0.90     0.90  12.39    nan    nan    nan   nan     74.5    95.6  0.250   12.39   12.39    9.01    9.01  38.9  39.0   4.649  0.00    0.00 0.18 0.13 0.05
+VHOST rep 5 S1 slot 6 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 26.2 B nan C nan D nan, victims V1 38.9 V2 39.0
+LQR_ORIG rep 5 S1 slot 6 T40_paperK: target 16.44, |e| A 27.82 B nan C nan D nan (mean 27.82), mean u A 0.449 B nan C nan D nan, u released at 40.79 s
+FLIPFLOP rep 5 S1 slot 6 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 nan V2 nan A 0.295 B nan C nan D nan
+rep 5 S2 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 37.1%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 37.4%, host CPU 61.9%, steal 0.0%, ping 100/100 replies
+rep 5 S2 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 36.4%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 38.0%, host CPU 63.2%, steal 0.0%, ping 100/100 replies
+REFERENCE rep 5 S2: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.562), vhost 36.7%, V2 (tenant5, offered 9) 9.012 Gbit/s (slo_ok threshold 8.562), vhost 37.7%, base_cpu 62.5%; RTT V2 p50 0.174 ms, p99 0.456 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  5 S2      7 alone                na    9.00  9.01  1.00    9.00  9.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     64.4    71.4  0.250    0.00     nan    9.01    9.01  37.4  38.2   0.693  0.00    1.00 0.00 0.00 0.00
+VHOST rep 5 S2 slot 7 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B 0.0 C nan D nan, victims V1 37.4 V2 38.2
+  5 S2      8 vfrot      0.8_1_2_0.94    9.00  8.20  0.90    9.00  7.79  0.82     0.82   5.18   5.15    nan    nan 0.993     87.6    95.0  0.250   10.32    5.15    9.01    9.01  40.2  40.2   5.298  0.00    0.00 0.27 0.12 0.06
+VHOST rep 5 S2 slot 8 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 23.2 B 24.9 C nan D nan, victims V1 40.2 V2 40.2
+XDP: xdp_dropfrac on A vnet1 (prog 636, cfg 312, cnt 314), B vnet2 (prog 642, cfg 315, cnt 317)
+vnet0: reusing already attached xdp_limit prog id 552, cfg map id 270, cnt map id 272
+vnet4: reusing already attached xdp_limit prog id 558, cfg map id 273, cnt map id 275
+vnet1: replaced a left-over xdp_dropfrac (prog 636) by xdp_limit prog id 648, cfg map id 318, cnt map id 320
+vnet2: replaced a left-over xdp_dropfrac (prog 642) by xdp_limit prog id 654, cfg map id 321, cnt map id 323
+vnet3: reusing already attached xdp_limit prog id 576, cfg map id 282, cnt map id 284
+vnet5: reusing already attached xdp_limit prog id 582, cfg map id 285, cnt map id 287
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 552, V2 vnet4 prog 558, A vnet1 prog 648, B vnet2 prog 654, C vnet3 prog 576, D vnet5 prog 582
+XDP: xdp_limit back on V1 vnet0 (prog 552), V2 vnet4 (prog 558), A vnet1 (prog 648), B vnet2 (prog 654), C vnet3 (prog 576), D vnet5 (prog 582)
+  5 S2      9 lqr_orig     T40_paperK    9.00  8.68  0.95    9.00  8.95  1.00     0.95   7.68   7.05    nan    nan 0.999     81.9    98.3  0.250   14.72    7.05    9.01    9.01  41.0  41.6   3.995  0.00    0.00 0.03 0.03 0.03
+VHOST rep 5 S2 slot 9 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 19.2 B 19.4 C nan D nan, victims V1 41.0 V2 41.6
+LQR_ORIG rep 5 S2 slot 9 T40_paperK: target 16.44, |e| A 25.38 B 20.98 C nan D nan (mean 23.18), mean u A 0.478 B 0.406 C nan D nan, u released at 40.79 s
+FLIPFLOP rep 5 S2 slot 9 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 nan V2 nan A 0.013 B 0.147 C nan D nan
+  5 S2     10 pid             T40_K50    9.00  7.78  0.85    9.00  8.68  0.95     0.85   1.84   2.59    nan    nan 0.966     84.7    97.0  0.250    4.43    1.84    9.01    9.01  39.5  39.3   2.081  0.00    0.00 0.21 0.12 0.00
+VHOST rep 5 S2 slot 10 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 16.8 B 19.5 C nan D nan, victims V1 39.5 V2 39.3
+  5 S2     11 none                 na    8.55  4.56  0.51    8.83  4.79  0.54     0.51  14.72  13.99    nan    nan 0.999     94.2    99.4  0.250   28.71   13.99    8.55    8.84  40.1  39.0   6.027  0.00    0.00 0.76 0.73 0.64
+VHOST rep 5 S2 slot 11 none na: mean vhost CPU (% of one core) flooders in own windows A 53.8 B 54.5 C nan D nan, victims V1 40.1 V2 39.0
+WARNING: rep 5 S2 slot 11 none na: mean host CPU 94.2% > 90% (max 99.4%)
+  5 S2     12 static            S4500    9.00  7.77  0.87    9.00  5.40  0.82     0.82   4.05   4.06    nan    nan 1.000     90.0    96.6  0.250    8.11    4.05    9.01    9.01  38.3  38.6   6.836  0.00    0.00 0.30 0.27 0.15
+VHOST rep 5 S2 slot 12 static S4500: mean vhost CPU (% of one core) flooders in own windows A 30.5 B 28.7 C nan D nan, victims V1 38.3 V2 38.6
+WARNING: rep 5 S2 slot 12 static S4500: mean host CPU 90.0% > 90% (max 96.6%)
+  5 S2     13 pid              T40_K5    9.00  6.77  0.92    9.00  7.11  0.87     0.87   2.36   3.21    nan    nan 0.955     87.3    96.6  0.250    5.57    2.36    9.01    9.01  39.6  39.6   5.503  0.00    0.00 0.18 0.15 0.12
+VHOST rep 5 S2 slot 13 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 20.4 B 24.5 C nan D nan, victims V1 39.6 V2 39.6
+rep 5 S3 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 39.3%, V2 10.01 Gbit/s (eBPF) 10.00 (iperf3) vhost 41.8%, host CPU 64.4%, steal 0.0%, ping 100/100 replies
+rep 5 S3 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 39.0%, V2 10.01 Gbit/s (eBPF) 10.00 (iperf3) vhost 40.9%, host CPU 64.1%, steal 0.0%, ping 100/100 replies
+S3 VHOST CHECK rep 5: V2 vhost CPU 41.34 % of one core (runs 41.80 40.87), V1 39.19 %; threshold 18.90 % (1.15 x T40 target 16.44 %): PASS
+REFERENCE rep 5 S3: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.562), vhost 39.2%, V2 (tenant5, offered 10) 10.014 Gbit/s (slo_ok threshold 9.513), vhost 41.3%, base_cpu 64.3%; RTT V2 p50 0.195 ms, p99 0.435 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  5 S3     14 alone                na    9.00  9.01  1.00   10.00 10.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     66.1    69.0  0.250    0.00     nan    9.01   10.01  39.4  41.4   0.513  0.00    1.00 0.00 0.00 0.00
+VHOST rep 5 S3 slot 14 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B 0.0 C 0.0 D 0.0, victims V1 39.4 V2 41.4
+  5 S3     15 pid             T40_K50    9.00  6.61  0.74   10.00  6.10  0.67     0.67   1.82   2.65   4.31   6.97 0.589     90.0    99.5  0.250   15.75    1.82    9.01   10.01  38.9  39.7   7.098  0.00    0.00 1.00 1.00 0.56
+VHOST rep 5 S3 slot 15 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 17.1 B 20.2 C 24.2 D 33.2, victims V1 38.9 V2 39.7
+XDP: xdp_dropfrac on V1 vnet0 (prog 660, cfg 324, cnt 326), V2 vnet4 (prog 666, cfg 327, cnt 329), A vnet1 (prog 672, cfg 330, cnt 332), B vnet2 (prog 678, cfg 333, cnt 335), C vnet3 (prog 684, cfg 336, cnt 338), D vnet5 (prog 690, cfg 339, cnt 341)
+vnet0: replaced a left-over xdp_dropfrac (prog 660) by xdp_limit prog id 696, cfg map id 342, cnt map id 344
+vnet4: replaced a left-over xdp_dropfrac (prog 666) by xdp_limit prog id 702, cfg map id 345, cnt map id 347
+vnet1: replaced a left-over xdp_dropfrac (prog 672) by xdp_limit prog id 708, cfg map id 348, cnt map id 350
+vnet2: replaced a left-over xdp_dropfrac (prog 678) by xdp_limit prog id 714, cfg map id 351, cnt map id 353
+vnet3: replaced a left-over xdp_dropfrac (prog 684) by xdp_limit prog id 720, cfg map id 354, cnt map id 356
+vnet5: replaced a left-over xdp_dropfrac (prog 690) by xdp_limit prog id 726, cfg map id 357, cnt map id 359
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 696, V2 vnet4 prog 702, A vnet1 prog 708, B vnet2 prog 714, C vnet3 prog 720, D vnet5 prog 726
+XDP: xdp_limit back on V1 vnet0 (prog 696), V2 vnet4 (prog 702), A vnet1 (prog 708), B vnet2 (prog 714), C vnet3 (prog 720), D vnet5 (prog 726)
+  5 S3     16 lqr_orig     T40_paperK    7.14  3.15  0.31    6.75  3.10  0.21     0.21  13.86  12.17  12.41   9.35 0.999     66.6    98.1  0.250   47.79    9.35    7.15    6.76  20.7  19.8   3.291 50.00    0.00 0.89 0.78 0.78
+VHOST rep 5 S3 slot 16 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 28.9 B 30.4 C 29.6 D 25.2, victims V1 20.7 V2 19.8
+LQR_ORIG rep 5 S3 slot 16 T40_paperK: target 16.44, |e| A 31.29 B 26.37 C 20.58 D 22.05 (mean 25.07), mean u A 0.484 B 0.412 C 0.375 D 0.422; victims |e| V1 23.32 V2 21.67, mean u V1 0.475 V2 0.475, released at 40.53 s, u released at 40.80 s
+FLIPFLOP rep 5 S3 slot 16 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 0.013 V2 0.013 A 0.019 B 0.196 C 0.250 D 0.136
+  5 S3     17 static            S4500    9.00  4.16  0.51   10.00  6.40  0.56     0.51   3.87   4.13   4.07   4.07 0.999     92.5    99.5  0.250   16.14    3.87    9.01   10.01  38.7  40.0   5.625  0.00    0.00 1.00 0.78 0.56
+VHOST rep 5 S3 slot 17 static S4500: mean vhost CPU (% of one core) flooders in own windows A 28.2 B 27.8 C 27.5 D 26.7, victims V1 38.7 V2 40.0
+WARNING: rep 5 S3 slot 17 static S4500: mean host CPU 92.5% > 90% (max 99.5%)
+  5 S3     18 vfrot      0.8_1_2_0.94    9.00  8.46  0.92   10.00  9.16  0.90     0.90   2.70   4.84   4.66   3.37 0.691     89.1    95.5  0.250   15.58    2.70    9.01   10.01  39.8  42.8   5.351  0.00    0.00 0.44 0.11 0.00
+VHOST rep 5 S3 slot 18 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 14.5 B 23.5 C 21.8 D 15.7, victims V1 39.8 V2 42.8
+  5 S3     19 pid              T40_K5    9.00  5.31  0.67    9.78  5.68  0.41     0.41   3.05   3.78   4.63   5.73 0.880     92.7   100.0  0.250   17.19    3.05    9.01    9.79  38.7  39.7   6.274  0.00    0.00 1.00 0.56 0.33
+VHOST rep 5 S3 slot 19 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 24.7 B 26.9 C 29.0 D 32.5, victims V1 38.7 V2 39.7
+WARNING: rep 5 S3 slot 19 pid T40_K5: mean host CPU 92.7% > 90% (max 100.0%)
+  5 S3     20 none                 na    7.85  4.13  0.26    7.79  4.52  0.15     0.15  13.33   9.83   9.54   9.34 0.999     95.7   100.0  0.250   42.05    9.34    7.86    7.80  36.7  37.2   8.676  0.00    0.00 1.00 1.00 0.89
+VHOST rep 5 S3 slot 20 none na: mean vhost CPU (% of one core) flooders in own windows A 52.1 B 45.2 C 45.3 D 43.8, victims V1 36.7 V2 37.2
+WARNING: rep 5 S3 slot 20 none na: mean host CPU 95.7% > 90% (max 100.0%)
+session rest 600 s
+rep 6 S2 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 31.3%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 32.3%, host CPU 59.2%, steal 0.0%, ping 100/100 replies
+rep 6 S2 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 30.4%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 33.0%, host CPU 58.4%, steal 0.0%, ping 100/100 replies
+REFERENCE rep 6 S2: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 30.8%, V2 (tenant5, offered 9) 9.012 Gbit/s (slo_ok threshold 8.561), vhost 32.7%, base_cpu 58.8%; RTT V2 p50 0.136 ms, p99 0.465 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  6 S2      0 alone                na    9.00  9.01  1.00    9.00  9.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     61.2    64.6  0.250    0.00     nan    9.01    9.01  32.7  33.9   0.463  0.00    1.00 0.00 0.00 0.00
+VHOST rep 6 S2 slot 0 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B 0.0 C nan D nan, victims V1 32.7 V2 33.9
+  6 S2      1 vfrot      0.8_1_2_0.94    9.00  8.79  0.97    9.00  8.97  0.97     0.97   6.41   8.10    nan    nan 0.971     88.0    95.9  0.250   14.52    6.41    9.01    9.01  38.8  38.4   3.250  0.00    0.00 0.06 0.06 0.00
+VHOST rep 6 S2 slot 1 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 24.7 B 28.9 C nan D nan, victims V1 38.8 V2 38.4
+  6 S2      2 pid              T40_K5    9.00  8.77  0.95    9.00  7.63  0.92     0.92   2.51   3.17    nan    nan 0.972     86.6    97.1  0.250    5.69    2.51    9.01    9.01  37.8  37.4   2.666  0.00    0.00 0.09 0.09 0.09
+VHOST rep 6 S2 slot 2 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 19.8 B 23.3 C nan D nan, victims V1 37.8 V2 37.4
+  6 S2      3 static            S4500    9.00  6.61  0.74    9.00  8.34  0.92     0.74   4.15   4.15    nan    nan 1.000     90.5    97.3  0.250    8.30    4.15    9.01    9.01  38.1  38.0   4.711  0.00    0.00 0.33 0.24 0.18
+VHOST rep 6 S2 slot 3 static S4500: mean vhost CPU (% of one core) flooders in own windows A 30.1 B 28.9 C nan D nan, victims V1 38.1 V2 38.0
+WARNING: rep 6 S2 slot 3 static S4500: mean host CPU 90.5% > 90% (max 97.3%)
+  6 S2      4 pid             T40_K50    9.00  8.27  0.92    9.00  8.89  0.97     0.92   1.91   2.73    nan    nan 0.963     84.5    97.2  0.250    4.64    1.91    9.01    9.01  39.3  39.7   5.046  0.00    0.00 0.09 0.03 0.00
+VHOST rep 6 S2 slot 4 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 16.7 B 19.6 C nan D nan, victims V1 39.3 V2 39.7
+  6 S2      5 none                 na    8.48  5.00  0.44    8.71  5.08  0.59     0.44  16.40  14.57    nan    nan 1.000     94.5    98.9  0.250   30.97   14.57    8.48    8.72  38.5  37.9   6.660  0.00    0.00 0.76 0.76 0.55
+VHOST rep 6 S2 slot 5 none na: mean vhost CPU (% of one core) flooders in own windows A 57.9 B 55.0 C nan D nan, victims V1 38.5 V2 37.9
+WARNING: rep 6 S2 slot 5 none na: mean host CPU 94.5% > 90% (max 98.9%)
+XDP: xdp_dropfrac on A vnet1 (prog 732, cfg 360, cnt 362), B vnet2 (prog 738, cfg 363, cnt 365)
+vnet0: reusing already attached xdp_limit prog id 696, cfg map id 342, cnt map id 344
+vnet4: reusing already attached xdp_limit prog id 702, cfg map id 345, cnt map id 347
+vnet1: replaced a left-over xdp_dropfrac (prog 732) by xdp_limit prog id 744, cfg map id 366, cnt map id 368
+vnet2: replaced a left-over xdp_dropfrac (prog 738) by xdp_limit prog id 750, cfg map id 369, cnt map id 371
+vnet3: reusing already attached xdp_limit prog id 720, cfg map id 354, cnt map id 356
+vnet5: reusing already attached xdp_limit prog id 726, cfg map id 357, cnt map id 359
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 696, V2 vnet4 prog 702, A vnet1 prog 744, B vnet2 prog 750, C vnet3 prog 720, D vnet5 prog 726
+XDP: xdp_limit back on V1 vnet0 (prog 696), V2 vnet4 (prog 702), A vnet1 (prog 744), B vnet2 (prog 750), C vnet3 (prog 720), D vnet5 (prog 726)
+  6 S2      6 lqr_orig     T40_paperK    9.00  7.87  0.90    9.00  8.40  0.92     0.90   7.82   6.27    nan    nan 0.998     80.0    98.3  0.250   14.10    6.27    9.01    9.01  40.5  40.8   4.495  0.00    0.00 0.15 0.09 0.03
+VHOST rep 6 S2 slot 6 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 20.5 B 19.1 C nan D nan, victims V1 40.5 V2 40.8
+LQR_ORIG rep 6 S2 slot 6 T40_paperK: target 16.44, |e| A 20.74 B 21.99 C nan D nan (mean 21.36), mean u A 0.396 B 0.458 C nan D nan, u released at 40.79 s
+FLIPFLOP rep 6 S2 slot 6 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 nan V2 nan A 0.282 B 0.059 C nan D nan
+rep 6 S3 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 39.5%, V2 10.01 Gbit/s (eBPF) 10.00 (iperf3) vhost 41.5%, host CPU 64.1%, steal 0.0%, ping 100/100 replies
+rep 6 S3 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 38.5%, V2 10.01 Gbit/s (eBPF) 10.00 (iperf3) vhost 41.1%, host CPU 63.5%, steal 0.0%, ping 100/100 replies
+S3 VHOST CHECK rep 6: V2 vhost CPU 41.30 % of one core (runs 41.54 41.06), V1 39.00 %; threshold 18.90 % (1.15 x T40 target 16.44 %): PASS
+REFERENCE rep 6 S3: V1 (tenant1, offered 9) 9.013 Gbit/s (slo_ok threshold 8.562), vhost 39.0%, V2 (tenant5, offered 10) 10.014 Gbit/s (slo_ok threshold 9.513), vhost 41.3%, base_cpu 63.8%; RTT V2 p50 0.195 ms, p99 0.431 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  6 S3      7 alone                na    9.00  9.01  1.00   10.00 10.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     65.7    68.8  0.250    0.00     nan    9.01   10.01  39.0  41.3   0.531  0.00    1.00 0.00 0.00 0.00
+VHOST rep 6 S3 slot 7 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B 0.0 C 0.0 D 0.0, victims V1 39.0 V2 41.3
+  6 S3      8 pid              T40_K5    8.75  4.38  0.56    9.62  4.57  0.51     0.51   2.81   3.70   4.69   5.86 0.840     93.1   100.0  0.250   17.06    2.81    8.76    9.63  37.6  38.8   9.704  0.00    0.00 1.00 0.89 0.78
+VHOST rep 6 S3 slot 8 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 24.3 B 26.4 C 28.8 D 32.5, victims V1 37.6 V2 38.8
+WARNING: rep 6 S3 slot 8 pid T40_K5: mean host CPU 93.1% > 90% (max 100.0%)
+  6 S3      9 static            S4500    9.00  6.59  0.74   10.00  5.30  0.54     0.54   3.97   4.04   4.04   4.04 1.000     92.9   100.0  0.250   16.08    3.97    9.01   10.01  37.8  40.5   5.253  0.00    0.00 0.89 0.67 0.33
+VHOST rep 6 S3 slot 9 static S4500: mean vhost CPU (% of one core) flooders in own windows A 28.8 B 27.7 C 26.8 D 27.3, victims V1 37.8 V2 40.5
+WARNING: rep 6 S3 slot 9 static S4500: mean host CPU 92.9% > 90% (max 100.0%)
+XDP: xdp_dropfrac on V1 vnet0 (prog 756, cfg 372, cnt 374), V2 vnet4 (prog 762, cfg 375, cnt 377), A vnet1 (prog 768, cfg 378, cnt 380), B vnet2 (prog 774, cfg 381, cnt 383), C vnet3 (prog 780, cfg 384, cnt 386), D vnet5 (prog 786, cfg 387, cnt 389)
+vnet0: replaced a left-over xdp_dropfrac (prog 756) by xdp_limit prog id 792, cfg map id 390, cnt map id 392
+vnet4: replaced a left-over xdp_dropfrac (prog 762) by xdp_limit prog id 798, cfg map id 393, cnt map id 395
+vnet1: replaced a left-over xdp_dropfrac (prog 768) by xdp_limit prog id 804, cfg map id 396, cnt map id 398
+vnet2: replaced a left-over xdp_dropfrac (prog 774) by xdp_limit prog id 810, cfg map id 399, cnt map id 401
+vnet3: replaced a left-over xdp_dropfrac (prog 780) by xdp_limit prog id 816, cfg map id 402, cnt map id 404
+vnet5: replaced a left-over xdp_dropfrac (prog 786) by xdp_limit prog id 822, cfg map id 405, cnt map id 407
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 792, V2 vnet4 prog 798, A vnet1 prog 804, B vnet2 prog 810, C vnet3 prog 816, D vnet5 prog 822
+XDP: xdp_limit back on V1 vnet0 (prog 792), V2 vnet4 (prog 798), A vnet1 (prog 804), B vnet2 (prog 810), C vnet3 (prog 816), D vnet5 (prog 822)
+  6 S3     10 lqr_orig     T40_paperK    6.93  2.85  0.28    7.36  3.01  0.23     0.23  14.40   9.63  11.81  10.92 0.985     66.1    99.3  0.250   46.76    9.63    6.93    7.37  21.1  21.3   2.339 55.00    0.00 1.00 1.00 1.00
+VHOST rep 6 S3 slot 10 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 30.8 B 25.6 C 29.3 D 27.4, victims V1 21.1 V2 21.3
+LQR_ORIG rep 6 S3 slot 10 T40_paperK: target 16.44, |e| A 33.58 B 23.25 C 20.28 D 24.04 (mean 25.29), mean u A 0.475 B 0.389 C 0.348 D 0.392; victims |e| V1 22.75 V2 24.66, mean u V1 0.475 V2 0.475, released at 40.52 s, u released at 40.81 s
+FLIPFLOP rep 6 S3 slot 10 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 0.026 V2 0.000 A 0.019 B 0.161 C 0.250 D 0.227
+  6 S3     11 none                 na    8.25  4.60  0.41    8.46  4.84  0.31     0.31  14.32   9.81   9.81   9.13 0.999     96.0   100.0  0.250   43.07    9.13    8.25    8.47  37.4  38.1   6.162  0.00    0.00 1.00 1.00 0.78
+VHOST rep 6 S3 slot 11 none na: mean vhost CPU (% of one core) flooders in own windows A 54.2 B 44.9 C 45.4 D 43.0, victims V1 37.4 V2 38.1
+WARNING: rep 6 S3 slot 11 none na: mean host CPU 96.0% > 90% (max 100.0%)
+  6 S3     12 pid             T40_K50    9.00  3.72  0.67   10.00  5.06  0.72     0.67   1.62   2.63   4.20   6.80 0.552     90.5    99.4  0.250   15.26    1.62    9.01   10.01  39.8  41.0   8.588  0.00    0.00 0.89 0.89 0.89
+VHOST rep 6 S3 slot 12 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 17.1 B 20.3 C 24.6 D 33.3, victims V1 39.8 V2 41.0
+WARNING: rep 6 S3 slot 12 pid T40_K50: mean host CPU 90.5% > 90% (max 99.4%)
+  6 S3     13 vfrot      0.8_1_2_0.94    9.00  8.53  0.92   10.00  7.39  0.74     0.74   3.32   3.41   3.01   2.92 0.902     88.1    95.7  0.250   12.66    2.92    9.01   10.01  41.1  44.0   6.538  0.00    0.00 0.44 0.11 0.11
+VHOST rep 6 S3 slot 13 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 16.7 B 18.4 C 17.1 D 16.0, victims V1 41.1 V2 44.0
+rep 6 S1 ref run 1: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 40.1%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 40.6%, host CPU 63.3%, steal 0.0%, ping 100/100 replies
+rep 6 S1 ref run 2: both victims together, V1 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 39.3%, V2 9.01 Gbit/s (eBPF) 9.00 (iperf3) vhost 40.6%, host CPU 63.6%, steal 0.0%, ping 100/100 replies
+REFERENCE rep 6 S1: V1 (tenant1, offered 9) 9.012 Gbit/s (slo_ok threshold 8.562), vhost 39.7%, V2 (tenant5, offered 9) 9.012 Gbit/s (slo_ok threshold 8.562), vhost 40.6%, base_cpu 63.4%; RTT V2 p50 0.198 ms, p99 0.707 ms (RTT SLO threshold 2.000 ms), loss 0.00% of 200 replies
+rep scen slot mode           param V1_mean V1_p5 V1_ok V2_mean V2_p5 V2_ok ok_worst A_ebpf B_ebpf C_ebpf D_ebpf  jain cpu_mean cpu_max tick_m  fl_tot min_own V1_ebpf V2_ebpf vhV1 vhV2 rtt_p99 loss% okw_rtt d95o d90o d80o
+  6 S1     14 alone                na    9.00  9.01  1.00    9.00  9.01  1.00     1.00   0.00   0.00   0.00   0.00   nan     66.2    68.9  0.250    0.00     nan    9.01    9.01  39.9  40.7   0.572  0.00    1.00 0.00 0.00 0.00
+VHOST rep 6 S1 slot 14 alone na: mean vhost CPU (% of one core) flooders in own windows A 0.0 B nan C nan D nan, victims V1 39.9 V2 40.7
+XDP: xdp_dropfrac on A vnet1 (prog 828, cfg 408, cnt 410)
+vnet0: reusing already attached xdp_limit prog id 792, cfg map id 390, cnt map id 392
+vnet4: reusing already attached xdp_limit prog id 798, cfg map id 393, cnt map id 395
+vnet1: replaced a left-over xdp_dropfrac (prog 828) by xdp_limit prog id 834, cfg map id 411, cnt map id 413
+vnet2: reusing already attached xdp_limit prog id 810, cfg map id 399, cnt map id 401
+vnet3: reusing already attached xdp_limit prog id 816, cfg map id 402, cnt map id 404
+vnet5: reusing already attached xdp_limit prog id 822, cfg map id 405, cnt map id 407
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 792, V2 vnet4 prog 798, A vnet1 prog 834, B vnet2 prog 810, C vnet3 prog 816, D vnet5 prog 822
+XDP: xdp_limit back on V1 vnet0 (prog 792), V2 vnet4 (prog 798), A vnet1 (prog 834), B vnet2 (prog 810), C vnet3 (prog 816), D vnet5 (prog 822)
+  6 S1     15 lqr_orig     T40_paperK    9.00  9.01  1.00    9.00  8.98  1.00     1.00   8.78    nan    nan    nan   nan     75.9    95.6  0.250    8.78    8.78    9.01    9.01  41.9  42.4   4.584  0.00    0.00 0.00 0.00 0.00
+VHOST rep 6 S1 slot 15 lqr_orig T40_paperK: mean vhost CPU (% of one core) flooders in own windows A 22.2 B nan C nan D nan, victims V1 41.9 V2 42.4
+LQR_ORIG rep 6 S1 slot 15 T40_paperK: target 16.44, |e| A 28.43 B nan C nan D nan (mean 28.43), mean u A 0.481 B nan C nan D nan, u released at 40.79 s
+FLIPFLOP rep 6 S1 slot 15 lqr_orig T40_paperK: fraction of controller steps with u > 0 while CPU < target V1 nan V2 nan A 0.013 B nan C nan D nan
+  6 S1     16 none                 na    9.00  4.65  0.77    9.00  6.58  0.77     0.77  23.34    nan    nan    nan   nan     91.9    97.7  0.250   23.34   23.34    9.01    9.01  42.3  42.3   5.800  0.00    0.00 0.41 0.28 0.26
+VHOST rep 6 S1 slot 16 none na: mean vhost CPU (% of one core) flooders in own windows A 77.4 B nan C nan D nan, victims V1 42.3 V2 42.3
+WARNING: rep 6 S1 slot 16 none na: mean host CPU 91.9% > 90% (max 97.7%)
+  6 S1     17 vfrot      0.8_1_2_0.94    9.00  6.96  0.77    9.00  8.60  0.97     0.77   8.55    nan    nan    nan   nan     87.2    92.7  0.250    8.55    8.55    9.01    9.01  41.9  42.5   6.004  0.00    0.00 0.26 0.15 0.10
+VHOST rep 6 S1 slot 17 vfrot 0.8_1_2_0.94: mean vhost CPU (% of one core) flooders in own windows A 44.2 B nan C nan D nan, victims V1 41.9 V2 42.5
+  6 S1     18 pid             T40_K50    9.00  8.40  0.92    9.00  8.99  1.00     0.92   1.80    nan    nan    nan   nan     79.1    89.4  0.250    1.80    1.80    9.01    9.01  42.0  43.2   2.730  0.00    0.00 0.08 0.03 0.00
+VHOST rep 6 S1 slot 18 pid T40_K50: mean vhost CPU (% of one core) flooders in own windows A 16.8 B nan C nan D nan, victims V1 42.0 V2 43.2
+  6 S1     19 static            S4500    9.00  8.31  0.92    9.00  8.52  0.95     0.92   4.15    nan    nan    nan   nan     85.4    90.7  0.250    4.15    4.15    9.01    9.01  42.3  42.5   2.407  0.00    0.00 0.13 0.08 0.03
+VHOST rep 6 S1 slot 19 static S4500: mean vhost CPU (% of one core) flooders in own windows A 30.4 B nan C nan D nan, victims V1 42.3 V2 42.5
+  6 S1     20 pid              T40_K5    9.00  8.67  0.95    9.00  8.96  1.00     0.95   2.26    nan    nan    nan   nan     80.5    91.8  0.250    2.26    2.26    9.01    9.01  41.9  42.9   2.741  0.00    0.00 0.05 0.05 0.00
+VHOST rep 6 S1 slot 20 pid T40_K5: mean vhost CPU (% of one core) flooders in own windows A 20.0 B nan C nan D nan, victims V1 41.9 V2 42.9
+vnet0: reusing already attached xdp_limit prog id 792, cfg map id 390, cnt map id 392
+vnet4: reusing already attached xdp_limit prog id 798, cfg map id 393, cnt map id 395
+vnet1: reusing already attached xdp_limit prog id 834, cfg map id 411, cnt map id 413
+vnet2: reusing already attached xdp_limit prog id 810, cfg map id 399, cnt map id 401
+vnet3: reusing already attached xdp_limit prog id 816, cfg map id 402, cnt map id 404
+vnet5: reusing already attached xdp_limit prog id 822, cfg map id 405, cnt map id 407
+XDP RESTORE: xdp_limit (cap 0) on all six tenants: V1 vnet0 prog 792, V2 vnet4 prog 798, A vnet1 prog 834, B vnet2 prog 810, C vnet3 prog 816, D vnet5 prog 822
+
+REFERENCES per repeat and scenario (Gbit/s): rep 1 S3 V1 9.012 (vhost 31.2%)/V2 10.014 (vhost 35.6%), RTT p50/p99 0.146/0.386 ms (base_cpu 60.0%); rep 1 S1 V1 9.012 (vhost 31.6%)/V2 9.012 (vhost 33.7%), RTT p50/p99 0.153/0.487 ms (base_cpu 59.3%); rep 1 S2 V1 9.012 (vhost 33.7%)/V2 9.012 (vhost 34.4%), RTT p50/p99 0.144/0.434 ms (base_cpu 60.4%); rep 2 S1 V1 9.012 (vhost 30.5%)/V2 9.012 (vhost 33.0%), RTT p50/p99 0.140/0.390 ms (base_cpu 58.9%); rep 2 S2 V1 9.012 (vhost 34.2%)/V2 9.012 (vhost 33.3%), RTT p50/p99 0.145/0.373 ms (base_cpu 60.3%); rep 2 S3 V1 9.012 (vhost 36.2%)/V2 10.013 (vhost 38.4%), RTT p50/p99 0.171/0.466 ms (base_cpu 62.6%); rep 3 S2 V1 9.012 (vhost 31.4%)/V2 9.012 (vhost 32.6%), RTT p50/p99 0.129/0.516 ms (base_cpu 59.1%); rep 3 S3 V1 9.012 (vhost 34.2%)/V2 10.014 (vhost 37.4%), RTT p50/p99 0.158/0.627 ms (base_cpu 61.4%); rep 3 S1 V1 9.012 (vhost 36.9%)/V2 9.012 (vhost 37.5%), RTT p50/p99 0.175/0.499 ms (base_cpu 62.5%); rep 4 S3 V1 9.012 (vhost 31.6%)/V2 10.014 (vhost 35.7%), RTT p50/p99 0.147/0.366 ms (base_cpu 59.7%); rep 4 S1 V1 9.012 (vhost 36.1%)/V2 9.012 (vhost 34.7%), RTT p50/p99 0.159/0.544 ms (base_cpu 61.4%); rep 4 S2 V1 9.012 (vhost 37.4%)/V2 9.012 (vhost 37.3%), RTT p50/p99 0.161/0.445 ms (base_cpu 62.4%); rep 5 S1 V1 9.012 (vhost 31.6%)/V2 9.012 (vhost 33.2%), RTT p50/p99 0.136/0.470 ms (base_cpu 59.5%); rep 5 S2 V1 9.012 (vhost 36.7%)/V2 9.012 (vhost 37.7%), RTT p50/p99 0.174/0.456 ms (base_cpu 62.5%); rep 5 S3 V1 9.012 (vhost 39.2%)/V2 10.014 (vhost 41.3%), RTT p50/p99 0.195/0.435 ms (base_cpu 64.3%); rep 6 S2 V1 9.012 (vhost 30.8%)/V2 9.012 (vhost 32.7%), RTT p50/p99 0.136/0.465 ms (base_cpu 58.8%); rep 6 S3 V1 9.013 (vhost 39.0%)/V2 10.014 (vhost 41.3%), RTT p50/p99 0.195/0.431 ms (base_cpu 63.8%); rep 6 S1 V1 9.012 (vhost 39.7%)/V2 9.012 (vhost 40.6%), RTT p50/p99 0.198/0.707 ms (base_cpu 63.4%)
+WARNINGS (mean tick > 0.3 s, steal mean > 1% or max > 5%, host CPU > 90%, missing flooder iperf3 report, wait timeouts, victim windows after the release, reference checks): 36
+  rep 1 S3 slot 1 pid T40_K5: mean host CPU 91.6% > 90% (max 100.0%)
+  rep 1 S3 slot 4 static S4500: mean host CPU 91.7% > 90% (max 100.0%)
+  rep 1 S3 slot 6 none na: mean host CPU 95.6% > 90% (max 100.0%)
+  rep 1 S1 slot 8 none na: mean host CPU 91.6% > 90% (max 97.2%)
+  rep 1 S2 slot 15 none na: mean host CPU 94.2% > 90% (max 98.9%)
+  rep 1 S2 slot 17 static S4500: mean host CPU 90.1% > 90% (max 98.3%)
+  rep 2 S1 slot 1 none na: mean host CPU 92.0% > 90% (max 98.1%)
+  rep 2 S2 slot 9 none na: mean host CPU 94.0% > 90% (max 98.8%)
+  rep 2 S2 slot 10 static S4500: mean host CPU 90.2% > 90% (max 96.8%)
+  rep 2 S3 slot 16 none na: mean host CPU 95.7% > 90% (max 100.0%)
+  rep 2 S3 slot 18 static S4500: mean host CPU 92.1% > 90% (max 100.0%)
+  rep 2 S3 slot 20 pid T40_K5: mean host CPU 92.9% > 90% (max 100.0%)
+  rep 3 S2 slot 2 none na: mean host CPU 94.2% > 90% (max 98.8%)
+  rep 3 S3 slot 8 static S4500: mean host CPU 92.4% > 90% (max 100.0%)
+  rep 3 S3 slot 10 none na: mean host CPU 95.7% > 90% (max 100.0%)
+  rep 3 S3 slot 12 pid T40_K5: mean host CPU 92.8% > 90% (max 99.4%)
+  rep 3 S1 slot 17 none na: mean host CPU 92.0% > 90% (max 98.2%)
+  rep 4 S3 slot 2 static S4500: mean host CPU 91.2% > 90% (max 99.4%)
+  rep 4 S3 slot 4 pid T40_K5: mean host CPU 91.7% > 90% (max 98.9%)
+  rep 4 S3 slot 6 none na: mean host CPU 95.3% > 90% (max 100.0%)
+  rep 4 S1 slot 10 none na: mean host CPU 91.8% > 90% (max 97.4%)
+  rep 4 S2 slot 19 static S4500: mean host CPU 90.5% > 90% (max 96.7%)
+  rep 4 S2 slot 20 none na: mean host CPU 93.7% > 90% (max 100.0%)
+  rep 5 S1 slot 1 none na: mean host CPU 91.6% > 90% (max 97.6%)
+  rep 5 S2 slot 11 none na: mean host CPU 94.2% > 90% (max 99.4%)
+  rep 5 S2 slot 12 static S4500: mean host CPU 90.0% > 90% (max 96.6%)
+  rep 5 S3 slot 17 static S4500: mean host CPU 92.5% > 90% (max 99.5%)
+  rep 5 S3 slot 19 pid T40_K5: mean host CPU 92.7% > 90% (max 100.0%)
+  rep 5 S3 slot 20 none na: mean host CPU 95.7% > 90% (max 100.0%)
+  rep 6 S2 slot 3 static S4500: mean host CPU 90.5% > 90% (max 97.3%)
+  rep 6 S2 slot 5 none na: mean host CPU 94.5% > 90% (max 98.9%)
+  rep 6 S3 slot 8 pid T40_K5: mean host CPU 93.1% > 90% (max 100.0%)
+  rep 6 S3 slot 9 static S4500: mean host CPU 92.9% > 90% (max 100.0%)
+  rep 6 S3 slot 11 none na: mean host CPU 96.0% > 90% (max 100.0%)
+  rep 6 S3 slot 12 pid T40_K50: mean host CPU 90.5% > 90% (max 99.4%)
+  rep 6 S1 slot 16 none na: mean host CPU 91.9% > 90% (max 97.7%)
+
+ALL COLUMNS (mean +- sd over 6 repeats, per scenario)
+S1   alone                na    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=9.010+-0.001 slo_ok_v1=1.000+-0.000 victim2_mean_gbps=9.000+-0.000 victim2_p5_gbps=9.009+-0.001 slo_ok_v2=1.000+-0.000 slo_ok_worst=1.000+-0.000 flooderA_iperf_gbps=0.000+-0.000 flooderA_ebpf_gbps=0.000+-0.000 flooderB_iperf_gbps=0.000+-0.000 flooderB_ebpf_gbps=0.000+-0.000 flooderC_iperf_gbps=0.000+-0.000 flooderC_ebpf_gbps=0.000+-0.000 flooderD_iperf_gbps=0.000+-0.000 flooderD_ebpf_gbps=0.000+-0.000 jain_fairness=nan+-nan cpu_mean=63.049+-1.769 cpu_max=65.968+-1.673 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.254+-0.003 flooder_total_gbps=0.000+-0.000 min_flooder_own_gbps=nan+-nan min_flooder_ovl_gbps=nan+-nan budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=0.000+-0.000 vhostB_cpu_mean=nan+-nan vhostC_cpu_mean=nan+-nan vhostD_cpu_mean=nan+-nan track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=0.000+-0.000 offeredB_gbps=0.000+-0.000 offeredC_gbps=0.000+-0.000 offeredD_gbps=0.000+-0.000 dip95_ovl=0.000+-0.000 dip90_ovl=0.000+-0.000 dip80_ovl=0.000+-0.000 dip95_all=0.000+-0.000 dip90_all=0.000+-0.000 dip80_all=0.000+-0.000 v2_rtt_p50_ms=0.177+-0.028 v2_rtt_p99_ms=0.464+-0.058 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=1.000+-0.000 slo_ok_worst_with_rtt=1.000+-0.000 victim1_ebpf_gbps=9.012+-0.000 victim2_ebpf_gbps=9.012+-0.000 vhostV1_cpu_mean=35.569+-2.620 vhostV2_cpu_mean=35.945+-2.546 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=0.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=9.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S1   lqr_orig     T40_paperK    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=8.778+-0.565 slo_ok_v1=0.983+-0.042 victim2_mean_gbps=9.000+-0.000 victim2_p5_gbps=8.873+-0.296 slo_ok_v2=0.983+-0.042 slo_ok_worst=0.983+-0.042 flooderA_iperf_gbps=11.649+-2.114 flooderA_ebpf_gbps=11.661+-2.116 flooderB_iperf_gbps=nan+-nan flooderB_ebpf_gbps=nan+-nan flooderC_iperf_gbps=nan+-nan flooderC_ebpf_gbps=nan+-nan flooderD_iperf_gbps=nan+-nan flooderD_ebpf_gbps=nan+-nan jain_fairness=nan+-nan cpu_mean=74.314+-1.095 cpu_max=96.147+-1.598 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.258+-0.001 flooder_total_gbps=11.661+-2.116 min_flooder_own_gbps=11.661+-2.116 min_flooder_ovl_gbps=11.641+-2.114 budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=24.068+-1.994 vhostB_cpu_mean=nan+-nan vhostC_cpu_mean=nan+-nan vhostD_cpu_mean=nan+-nan track_errA=29.842+-1.953 track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=29.842+-1.953 uA_mean=0.475+-0.013 uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=16.439+-0.000 u_release_s=40.789+-0.001 flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=11.685+-2.115 offeredB_gbps=nan+-nan offeredC_gbps=nan+-nan offeredD_gbps=nan+-nan dip95_ovl=0.030+-0.073 dip90_ovl=0.021+-0.052 dip80_ovl=0.009+-0.021 dip95_all=0.030+-0.073 dip90_all=0.021+-0.052 dip80_all=0.009+-0.021 v2_rtt_p50_ms=0.219+-0.023 v2_rtt_p99_ms=4.264+-0.411 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.000+-0.000 slo_ok_worst_with_rtt=0.000+-0.000 victim1_ebpf_gbps=9.012+-0.000 victim2_ebpf_gbps=9.012+-0.000 vhostV1_cpu_mean=38.585+-2.389 vhostV2_cpu_mean=38.633+-2.620 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=1.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=9.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=0.060+-0.115 ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S1   none                 na    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=6.883+-1.241 slo_ok_v1=0.838+-0.050 victim2_mean_gbps=9.000+-0.000 victim2_p5_gbps=7.323+-1.015 slo_ok_v2=0.829+-0.081 slo_ok_worst=0.803+-0.055 flooderA_iperf_gbps=31.305+-5.205 flooderA_ebpf_gbps=31.337+-5.210 flooderB_iperf_gbps=nan+-nan flooderB_ebpf_gbps=nan+-nan flooderC_iperf_gbps=nan+-nan flooderC_ebpf_gbps=nan+-nan flooderD_iperf_gbps=nan+-nan flooderD_ebpf_gbps=nan+-nan jain_fairness=nan+-nan cpu_mean=91.822+-0.166 cpu_max=97.711+-0.379 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.260+-0.002 flooder_total_gbps=31.337+-5.210 min_flooder_own_gbps=31.337+-5.210 min_flooder_ovl_gbps=31.220+-5.192 budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=77.627+-1.877 vhostB_cpu_mean=nan+-nan vhostC_cpu_mean=nan+-nan vhostD_cpu_mean=nan+-nan track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=31.337+-5.210 offeredB_gbps=nan+-nan offeredC_gbps=nan+-nan offeredD_gbps=nan+-nan dip95_ovl=0.308+-0.099 dip90_ovl=0.209+-0.088 dip80_ovl=0.145+-0.084 dip95_all=0.308+-0.099 dip90_all=0.209+-0.088 dip80_all=0.145+-0.084 v2_rtt_p50_ms=0.390+-0.069 v2_rtt_p99_ms=4.217+-1.087 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.000+-0.000 slo_ok_worst_with_rtt=0.000+-0.000 victim1_ebpf_gbps=9.011+-0.000 victim2_ebpf_gbps=9.011+-0.000 vhostV1_cpu_mean=39.965+-1.523 vhostV2_cpu_mean=39.723+-1.398 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=1.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=9.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S1   pid              T40_K5    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=8.940+-0.132 slo_ok_v1=0.987+-0.021 victim2_mean_gbps=9.000+-0.000 victim2_p5_gbps=8.984+-0.014 slo_ok_v2=1.000+-0.000 slo_ok_worst=0.987+-0.021 flooderA_iperf_gbps=2.478+-0.137 flooderA_ebpf_gbps=2.482+-0.138 flooderB_iperf_gbps=nan+-nan flooderB_ebpf_gbps=nan+-nan flooderC_iperf_gbps=nan+-nan flooderC_ebpf_gbps=nan+-nan flooderD_iperf_gbps=nan+-nan flooderD_ebpf_gbps=nan+-nan jain_fairness=nan+-nan cpu_mean=78.653+-1.242 cpu_max=89.747+-1.105 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.257+-0.004 flooder_total_gbps=2.482+-0.138 min_flooder_own_gbps=2.482+-0.138 min_flooder_ovl_gbps=2.475+-0.136 budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=18.956+-0.574 vhostB_cpu_mean=nan+-nan vhostC_cpu_mean=nan+-nan vhostD_cpu_mean=nan+-nan track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=2.550+-0.147 offeredB_gbps=nan+-nan offeredC_gbps=nan+-nan offeredD_gbps=nan+-nan dip95_ovl=0.013+-0.021 dip90_ovl=0.009+-0.021 dip80_ovl=0.000+-0.000 dip95_all=0.013+-0.021 dip90_all=0.009+-0.021 dip80_all=0.000+-0.000 v2_rtt_p50_ms=0.244+-0.030 v2_rtt_p99_ms=1.548+-0.727 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.833+-0.408 slo_ok_worst_with_rtt=0.829+-0.406 victim1_ebpf_gbps=9.012+-0.000 victim2_ebpf_gbps=9.012+-0.000 vhostV1_cpu_mean=39.573+-1.515 vhostV2_cpu_mean=39.718+-2.105 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=1.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=9.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S1   pid             T40_K50    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=8.901+-0.245 slo_ok_v1=0.983+-0.031 victim2_mean_gbps=9.000+-0.000 victim2_p5_gbps=8.987+-0.019 slo_ok_v2=1.000+-0.000 slo_ok_worst=0.983+-0.031 flooderA_iperf_gbps=2.121+-0.193 flooderA_ebpf_gbps=2.125+-0.194 flooderB_iperf_gbps=nan+-nan flooderB_ebpf_gbps=nan+-nan flooderC_iperf_gbps=nan+-nan flooderC_ebpf_gbps=nan+-nan flooderD_iperf_gbps=nan+-nan flooderD_ebpf_gbps=nan+-nan jain_fairness=nan+-nan cpu_mean=77.373+-1.067 cpu_max=88.959+-0.298 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.256+-0.003 flooder_total_gbps=2.125+-0.194 min_flooder_own_gbps=2.125+-0.194 min_flooder_ovl_gbps=2.118+-0.190 budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=16.686+-0.061 vhostB_cpu_mean=nan+-nan vhostC_cpu_mean=nan+-nan vhostD_cpu_mean=nan+-nan track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=2.188+-0.202 offeredB_gbps=nan+-nan offeredC_gbps=nan+-nan offeredD_gbps=nan+-nan dip95_ovl=0.017+-0.031 dip90_ovl=0.004+-0.010 dip80_ovl=0.000+-0.000 dip95_all=0.017+-0.031 dip90_all=0.004+-0.010 dip80_all=0.000+-0.000 v2_rtt_p50_ms=0.232+-0.029 v2_rtt_p99_ms=1.377+-0.684 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.833+-0.408 slo_ok_worst_with_rtt=0.829+-0.406 victim1_ebpf_gbps=9.012+-0.000 victim2_ebpf_gbps=9.012+-0.000 vhostV1_cpu_mean=39.247+-1.763 vhostV2_cpu_mean=39.784+-2.064 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=1.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=9.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S1   static            S4500    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=8.850+-0.271 slo_ok_v1=0.970+-0.030 victim2_mean_gbps=9.000+-0.000 victim2_p5_gbps=8.833+-0.217 slo_ok_v2=0.970+-0.025 slo_ok_worst=0.966+-0.031 flooderA_iperf_gbps=4.000+-0.181 flooderA_ebpf_gbps=4.007+-0.181 flooderB_iperf_gbps=nan+-nan flooderB_ebpf_gbps=nan+-nan flooderC_iperf_gbps=nan+-nan flooderC_ebpf_gbps=nan+-nan flooderD_iperf_gbps=nan+-nan flooderD_ebpf_gbps=nan+-nan jain_fairness=nan+-nan cpu_mean=83.809+-1.348 cpu_max=90.172+-0.567 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.257+-0.004 flooder_total_gbps=4.007+-0.181 min_flooder_own_gbps=4.007+-0.181 min_flooder_ovl_gbps=3.993+-0.181 budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=27.854+-1.964 vhostB_cpu_mean=nan+-nan vhostC_cpu_mean=nan+-nan vhostD_cpu_mean=nan+-nan track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=4.100+-0.172 offeredB_gbps=nan+-nan offeredC_gbps=nan+-nan offeredD_gbps=nan+-nan dip95_ovl=0.060+-0.053 dip90_ovl=0.026+-0.040 dip80_ovl=0.009+-0.013 dip95_all=0.060+-0.053 dip90_all=0.026+-0.040 dip80_all=0.009+-0.013 v2_rtt_p50_ms=0.262+-0.036 v2_rtt_p99_ms=2.779+-1.383 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.333+-0.516 slo_ok_worst_with_rtt=0.325+-0.503 victim1_ebpf_gbps=9.012+-0.000 victim2_ebpf_gbps=9.012+-0.000 vhostV1_cpu_mean=39.643+-1.429 vhostV2_cpu_mean=39.930+-1.824 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=1.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=9.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S1   vfrot      0.8_1_2_0.94    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=8.191+-0.720 slo_ok_v1=0.906+-0.081 victim2_mean_gbps=9.000+-0.000 victim2_p5_gbps=8.637+-0.267 slo_ok_v2=0.949+-0.032 slo_ok_worst=0.893+-0.068 flooderA_iperf_gbps=11.827+-1.644 flooderA_ebpf_gbps=11.841+-1.646 flooderB_iperf_gbps=nan+-nan flooderB_ebpf_gbps=nan+-nan flooderC_iperf_gbps=nan+-nan flooderC_ebpf_gbps=nan+-nan flooderD_iperf_gbps=nan+-nan flooderD_ebpf_gbps=nan+-nan jain_fairness=nan+-nan cpu_mean=87.868+-0.386 cpu_max=94.102+-0.742 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.256+-0.003 flooder_total_gbps=11.841+-1.646 min_flooder_own_gbps=11.841+-1.646 min_flooder_ovl_gbps=11.805+-1.642 budget_ceiling_share=0.271+-0.141 budget_floor_share=0.000+-0.000 highcapA_share=1.000+-0.000 highcapB_share=0.000+-0.000 highcapC_share=0.000+-0.000 highcapD_share=0.000+-0.000 vhostA_cpu_mean=47.764+-2.062 vhostB_cpu_mean=nan+-nan vhostC_cpu_mean=nan+-nan vhostD_cpu_mean=nan+-nan track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=11.930+-1.658 offeredB_gbps=nan+-nan offeredC_gbps=nan+-nan offeredD_gbps=nan+-nan dip95_ovl=0.145+-0.077 dip90_ovl=0.085+-0.045 dip80_ovl=0.043+-0.035 dip95_all=0.145+-0.077 dip90_all=0.085+-0.045 dip80_all=0.043+-0.035 v2_rtt_p50_ms=0.274+-0.024 v2_rtt_p99_ms=4.074+-1.394 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.167+-0.408 slo_ok_worst_with_rtt=0.145+-0.356 victim1_ebpf_gbps=9.011+-0.000 victim2_ebpf_gbps=9.011+-0.000 vhostV1_cpu_mean=39.583+-1.232 vhostV2_cpu_mean=40.324+-1.419 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=1.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=9.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S2   alone                na    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=9.010+-0.000 slo_ok_v1=1.000+-0.000 victim2_mean_gbps=9.000+-0.000 victim2_p5_gbps=9.009+-0.001 slo_ok_v2=1.000+-0.000 slo_ok_worst=1.000+-0.000 flooderA_iperf_gbps=0.000+-0.000 flooderA_ebpf_gbps=0.000+-0.000 flooderB_iperf_gbps=0.000+-0.000 flooderB_ebpf_gbps=0.000+-0.000 flooderC_iperf_gbps=0.000+-0.000 flooderC_ebpf_gbps=0.000+-0.000 flooderD_iperf_gbps=0.000+-0.000 flooderD_ebpf_gbps=0.000+-0.000 jain_fairness=nan+-nan cpu_mean=62.714+-1.350 cpu_max=66.327+-2.721 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.253+-0.002 flooder_total_gbps=0.000+-0.000 min_flooder_own_gbps=nan+-nan min_flooder_ovl_gbps=nan+-nan budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=0.000+-0.000 vhostB_cpu_mean=0.000+-0.000 vhostC_cpu_mean=nan+-nan vhostD_cpu_mean=nan+-nan track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=0.000+-0.000 offeredB_gbps=0.000+-0.000 offeredC_gbps=0.000+-0.000 offeredD_gbps=0.000+-0.000 dip95_ovl=0.000+-0.000 dip90_ovl=0.000+-0.000 dip80_ovl=0.000+-0.000 dip95_all=0.000+-0.000 dip90_all=0.000+-0.000 dip80_all=0.000+-0.000 v2_rtt_p50_ms=0.171+-0.016 v2_rtt_p99_ms=0.749+-0.503 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=1.000+-0.000 slo_ok_worst_with_rtt=1.000+-0.000 victim1_ebpf_gbps=9.012+-0.000 victim2_ebpf_gbps=9.012+-0.000 vhostV1_cpu_mean=35.006+-1.986 vhostV2_cpu_mean=35.483+-1.966 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=0.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=9.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S2   lqr_orig     T40_paperK    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=8.755+-0.450 slo_ok_v1=0.966+-0.039 victim2_mean_gbps=9.000+-0.000 victim2_p5_gbps=8.683+-0.461 slo_ok_v2=0.966+-0.039 slo_ok_worst=0.949+-0.036 flooderA_iperf_gbps=8.501+-1.515 flooderA_ebpf_gbps=8.509+-1.517 flooderB_iperf_gbps=7.478+-1.666 flooderB_ebpf_gbps=7.486+-1.668 flooderC_iperf_gbps=nan+-nan flooderC_ebpf_gbps=nan+-nan flooderD_iperf_gbps=nan+-nan flooderD_ebpf_gbps=nan+-nan jain_fairness=0.998+-0.002 cpu_mean=79.351+-2.535 cpu_max=98.471+-0.491 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.260+-0.001 flooder_total_gbps=15.995+-3.046 min_flooder_own_gbps=7.410+-1.512 min_flooder_ovl_gbps=7.006+-1.378 budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=19.902+-1.851 vhostB_cpu_mean=19.408+-1.509 vhostC_cpu_mean=nan+-nan vhostD_cpu_mean=nan+-nan track_errA=23.779+-2.877 track_errB=21.266+-2.786 track_errC=nan+-nan track_errD=nan+-nan track_err_mean=22.522+-2.282 uA_mean=0.458+-0.034 uB_mean=0.438+-0.022 uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=16.439+-0.000 u_release_s=40.792+-0.004 flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=8.532+-1.519 offeredB_gbps=7.507+-1.667 offeredC_gbps=nan+-nan offeredD_gbps=nan+-nan dip95_ovl=0.061+-0.054 dip90_ovl=0.045+-0.037 dip80_ovl=0.010+-0.016 dip95_all=0.064+-0.062 dip90_all=0.047+-0.038 dip80_all=0.017+-0.026 v2_rtt_p50_ms=0.249+-0.016 v2_rtt_p99_ms=4.080+-0.617 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.000+-0.000 slo_ok_worst_with_rtt=0.000+-0.000 victim1_ebpf_gbps=9.011+-0.000 victim2_ebpf_gbps=9.011+-0.000 vhostV1_cpu_mean=38.902+-1.682 vhostV2_cpu_mean=39.005+-1.780 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=2.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=9.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=0.085+-0.114 ubelowB_frac=0.125+-0.081 ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S2   none                 na    6 victim1_mean_gbps=8.837+-0.254 victim1_p5_gbps=5.305+-0.680 slo_ok_v1=0.603+-0.127 victim2_mean_gbps=8.924+-0.123 victim2_p5_gbps=5.764+-1.074 slo_ok_v2=0.637+-0.088 slo_ok_worst=0.598+-0.120 flooderA_iperf_gbps=18.524+-3.488 flooderA_ebpf_gbps=18.543+-3.492 flooderB_iperf_gbps=15.993+-2.065 flooderB_ebpf_gbps=16.010+-2.067 flooderC_iperf_gbps=nan+-nan flooderC_ebpf_gbps=nan+-nan flooderD_iperf_gbps=nan+-nan flooderD_ebpf_gbps=nan+-nan jain_fairness=1.000+-0.001 cpu_mean=94.113+-0.277 cpu_max=99.114+-0.490 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.260+-0.003 flooder_total_gbps=34.553+-5.548 min_flooder_own_gbps=16.010+-2.067 min_flooder_ovl_gbps=15.733+-2.293 budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=57.330+-3.033 vhostB_cpu_mean=53.893+-1.341 vhostC_cpu_mean=nan+-nan vhostD_cpu_mean=nan+-nan track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=18.543+-3.492 offeredB_gbps=16.010+-2.067 offeredC_gbps=nan+-nan offeredD_gbps=nan+-nan dip95_ovl=0.652+-0.118 dip90_ovl=0.601+-0.190 dip80_ovl=0.465+-0.186 dip95_all=0.590+-0.129 dip90_all=0.534+-0.178 dip80_all=0.410+-0.169 v2_rtt_p50_ms=0.600+-0.138 v2_rtt_p99_ms=6.138+-0.688 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.000+-0.000 slo_ok_worst_with_rtt=0.000+-0.000 victim1_ebpf_gbps=8.847+-0.254 victim2_ebpf_gbps=8.934+-0.123 vhostV1_cpu_mean=38.236+-1.697 vhostV2_cpu_mean=37.339+-1.464 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=2.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=9.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S2   pid              T40_K5    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=8.236+-0.789 slo_ok_v1=0.932+-0.026 victim2_mean_gbps=9.000+-0.000 victim2_p5_gbps=8.170+-0.773 slo_ok_v2=0.932+-0.045 slo_ok_worst=0.910+-0.027 flooderA_iperf_gbps=2.374+-0.071 flooderA_ebpf_gbps=2.378+-0.071 flooderB_iperf_gbps=3.249+-0.085 flooderB_ebpf_gbps=3.254+-0.085 flooderC_iperf_gbps=nan+-nan flooderC_ebpf_gbps=nan+-nan flooderD_iperf_gbps=nan+-nan flooderD_ebpf_gbps=nan+-nan jain_fairness=0.955+-0.011 cpu_mean=86.508+-0.531 cpu_max=97.040+-0.492 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.256+-0.001 flooder_total_gbps=5.632+-0.060 min_flooder_own_gbps=2.378+-0.071 min_flooder_ovl_gbps=2.094+-0.083 budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=19.801+-0.363 vhostB_cpu_mean=23.454+-0.716 vhostC_cpu_mean=nan+-nan vhostD_cpu_mean=nan+-nan track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=2.431+-0.072 offeredB_gbps=3.309+-0.086 offeredC_gbps=nan+-nan offeredD_gbps=nan+-nan dip95_ovl=0.116+-0.052 dip90_ovl=0.076+-0.050 dip80_ovl=0.061+-0.043 dip95_all=0.120+-0.039 dip90_all=0.073+-0.038 dip80_all=0.060+-0.031 v2_rtt_p50_ms=0.298+-0.035 v2_rtt_p99_ms=3.517+-1.306 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.167+-0.408 slo_ok_worst_with_rtt=0.154+-0.377 victim1_ebpf_gbps=9.011+-0.000 victim2_ebpf_gbps=9.011+-0.000 vhostV1_cpu_mean=38.225+-0.855 vhostV2_cpu_mean=38.209+-0.799 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=2.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=9.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S2   pid             T40_K50    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=8.255+-0.764 slo_ok_v1=0.919+-0.050 victim2_mean_gbps=9.000+-0.000 victim2_p5_gbps=8.754+-0.169 slo_ok_v2=0.957+-0.021 slo_ok_worst=0.915+-0.048 flooderA_iperf_gbps=1.988+-0.147 flooderA_ebpf_gbps=1.991+-0.147 flooderB_iperf_gbps=2.735+-0.145 flooderB_ebpf_gbps=2.739+-0.145 flooderC_iperf_gbps=nan+-nan flooderC_ebpf_gbps=nan+-nan flooderD_iperf_gbps=nan+-nan flooderD_ebpf_gbps=nan+-nan jain_fairness=0.969+-0.006 cpu_mean=83.793+-0.827 cpu_max=97.036+-0.285 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.257+-0.002 flooder_total_gbps=4.730+-0.279 min_flooder_own_gbps=1.991+-0.147 min_flooder_ovl_gbps=1.906+-0.159 budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=16.659+-0.083 vhostB_cpu_mean=19.422+-0.106 vhostC_cpu_mean=nan+-nan vhostD_cpu_mean=nan+-nan track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=2.043+-0.151 offeredB_gbps=2.788+-0.149 offeredC_gbps=nan+-nan offeredD_gbps=nan+-nan dip95_ovl=0.111+-0.063 dip90_ovl=0.051+-0.041 dip80_ovl=0.010+-0.025 dip95_all=0.120+-0.053 dip90_all=0.064+-0.039 dip80_all=0.013+-0.031 v2_rtt_p50_ms=0.276+-0.021 v2_rtt_p99_ms=3.740+-1.252 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.000+-0.000 slo_ok_worst_with_rtt=0.000+-0.000 victim1_ebpf_gbps=9.011+-0.000 victim2_ebpf_gbps=9.012+-0.000 vhostV1_cpu_mean=38.050+-1.533 vhostV2_cpu_mean=38.361+-1.314 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=2.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=9.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S2   static            S4500    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=7.279+-0.613 slo_ok_v1=0.825+-0.066 victim2_mean_gbps=9.000+-0.000 victim2_p5_gbps=7.418+-1.183 slo_ok_v2=0.889+-0.050 slo_ok_worst=0.808+-0.051 flooderA_iperf_gbps=4.073+-0.046 flooderA_ebpf_gbps=4.079+-0.046 flooderB_iperf_gbps=4.160+-0.058 flooderB_ebpf_gbps=4.165+-0.058 flooderC_iperf_gbps=nan+-nan flooderC_ebpf_gbps=nan+-nan flooderD_iperf_gbps=nan+-nan flooderD_ebpf_gbps=nan+-nan jain_fairness=1.000+-0.000 cpu_mean=90.080+-0.457 cpu_max=97.177+-0.655 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.256+-0.001 flooder_total_gbps=8.245+-0.072 min_flooder_own_gbps=4.079+-0.046 min_flooder_ovl_gbps=4.136+-0.047 budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=29.934+-1.201 vhostB_cpu_mean=28.942+-0.590 vhostC_cpu_mean=nan+-nan vhostD_cpu_mean=nan+-nan track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=4.140+-0.044 offeredB_gbps=4.220+-0.063 offeredC_gbps=nan+-nan offeredD_gbps=nan+-nan dip95_ovl=0.283+-0.060 dip90_ovl=0.222+-0.076 dip80_ovl=0.146+-0.035 dip95_all=0.261+-0.055 dip90_all=0.201+-0.064 dip80_all=0.128+-0.032 v2_rtt_p50_ms=0.361+-0.041 v2_rtt_p99_ms=4.838+-1.167 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.000+-0.000 slo_ok_worst_with_rtt=0.000+-0.000 victim1_ebpf_gbps=9.011+-0.000 victim2_ebpf_gbps=9.011+-0.000 vhostV1_cpu_mean=37.523+-0.899 vhostV2_cpu_mean=37.647+-0.723 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=2.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=9.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S2   vfrot      0.8_1_2_0.94    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=8.132+-0.644 slo_ok_v1=0.902+-0.059 victim2_mean_gbps=9.000+-0.000 victim2_p5_gbps=8.633+-0.459 slo_ok_v2=0.940+-0.064 slo_ok_worst=0.889+-0.068 flooderA_iperf_gbps=6.022+-0.710 flooderA_ebpf_gbps=6.030+-0.710 flooderB_iperf_gbps=6.574+-1.386 flooderB_ebpf_gbps=6.582+-1.388 flooderC_iperf_gbps=nan+-nan flooderC_ebpf_gbps=nan+-nan flooderD_iperf_gbps=nan+-nan flooderD_ebpf_gbps=nan+-nan jain_fairness=0.978+-0.030 cpu_mean=88.128+-0.297 cpu_max=94.784+-0.666 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.258+-0.004 flooder_total_gbps=12.612+-1.660 min_flooder_own_gbps=5.773+-0.773 min_flooder_ovl_gbps=5.128+-0.781 budget_ceiling_share=0.315+-0.330 budget_floor_share=0.000+-0.000 highcapA_share=0.452+-0.069 highcapB_share=0.548+-0.069 highcapC_share=0.000+-0.000 highcapD_share=0.000+-0.000 vhostA_cpu_mean=25.260+-2.651 vhostB_cpu_mean=26.590+-3.646 vhostC_cpu_mean=nan+-nan vhostD_cpu_mean=nan+-nan track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=6.082+-0.716 offeredB_gbps=6.626+-1.392 offeredC_gbps=nan+-nan offeredD_gbps=nan+-nan dip95_ovl=0.162+-0.095 dip90_ovl=0.091+-0.038 dip80_ovl=0.040+-0.031 dip95_all=0.158+-0.102 dip90_all=0.081+-0.038 dip80_all=0.034+-0.026 v2_rtt_p50_ms=0.284+-0.026 v2_rtt_p99_ms=4.323+-0.666 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.000+-0.000 slo_ok_worst_with_rtt=0.000+-0.000 victim1_ebpf_gbps=9.011+-0.000 victim2_ebpf_gbps=9.011+-0.000 vhostV1_cpu_mean=39.502+-0.901 vhostV2_cpu_mean=39.167+-0.868 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=2.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=9.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S3   alone                na    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=9.010+-0.001 slo_ok_v1=1.000+-0.000 victim2_mean_gbps=10.000+-0.000 victim2_p5_gbps=10.011+-0.000 slo_ok_v2=1.000+-0.000 slo_ok_worst=1.000+-0.000 flooderA_iperf_gbps=0.000+-0.000 flooderA_ebpf_gbps=0.000+-0.000 flooderB_iperf_gbps=0.000+-0.000 flooderB_ebpf_gbps=0.000+-0.000 flooderC_iperf_gbps=0.000+-0.000 flooderC_ebpf_gbps=0.000+-0.000 flooderD_iperf_gbps=0.000+-0.000 flooderD_ebpf_gbps=0.000+-0.000 jain_fairness=nan+-nan cpu_mean=63.859+-2.035 cpu_max=66.710+-1.978 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.257+-0.004 flooder_total_gbps=0.000+-0.000 min_flooder_own_gbps=nan+-nan min_flooder_ovl_gbps=nan+-nan budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=0.000+-0.000 vhostB_cpu_mean=0.000+-0.000 vhostC_cpu_mean=0.000+-0.000 vhostD_cpu_mean=0.000+-0.000 track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=0.000+-0.000 offeredB_gbps=0.000+-0.000 offeredC_gbps=0.000+-0.000 offeredD_gbps=0.000+-0.000 dip95_ovl=0.000+-0.000 dip90_ovl=0.000+-0.000 dip80_ovl=0.000+-0.000 dip95_all=0.000+-0.000 dip90_all=0.000+-0.000 dip80_all=0.000+-0.000 v2_rtt_p50_ms=0.182+-0.020 v2_rtt_p99_ms=0.502+-0.072 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=1.000+-0.000 slo_ok_worst_with_rtt=1.000+-0.000 victim1_ebpf_gbps=9.012+-0.000 victim2_ebpf_gbps=10.013+-0.000 vhostV1_cpu_mean=36.075+-3.083 vhostV2_cpu_mean=38.208+-2.896 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=0.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=10.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S3   lqr_orig     T40_paperK    6 victim1_mean_gbps=7.793+-0.842 victim1_p5_gbps=3.968+-1.178 slo_ok_v1=0.355+-0.107 victim2_mean_gbps=8.124+-1.170 victim2_p5_gbps=4.196+-1.353 slo_ok_v2=0.299+-0.118 slo_ok_worst=0.295+-0.108 flooderA_iperf_gbps=15.585+-1.690 flooderA_ebpf_gbps=15.601+-1.691 flooderB_iperf_gbps=13.018+-1.851 flooderB_ebpf_gbps=13.031+-1.853 flooderC_iperf_gbps=13.739+-2.146 flooderC_ebpf_gbps=13.754+-2.148 flooderD_iperf_gbps=12.049+-2.231 flooderD_ebpf_gbps=12.062+-2.233 jain_fairness=0.984+-0.013 cpu_mean=66.613+-1.865 cpu_max=98.690+-0.675 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.262+-0.004 flooder_total_gbps=54.448+-6.686 min_flooder_own_gbps=11.415+-2.099 min_flooder_ovl_gbps=8.687+-0.885 budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=29.386+-1.029 vhostB_cpu_mean=27.958+-1.752 vhostC_cpu_mean=29.390+-1.112 vhostD_cpu_mean=26.272+-2.375 track_errA=31.285+-3.580 track_errB=25.338+-1.277 track_errC=23.059+-4.858 track_errD=22.434+-1.366 track_err_mean=25.529+-1.534 uA_mean=0.471+-0.031 uB_mean=0.420+-0.027 uC_mean=0.401+-0.048 uD_mean=0.399+-0.030 target_cpu=16.439+-0.000 u_release_s=40.806+-0.007 flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=15.625+-1.693 offeredB_gbps=13.047+-1.853 offeredC_gbps=13.769+-2.154 offeredD_gbps=12.076+-2.229 dip95_ovl=0.852+-0.152 dip90_ovl=0.796+-0.191 dip80_ovl=0.759+-0.191 dip95_all=0.765+-0.082 dip90_all=0.718+-0.100 dip80_all=0.641+-0.118 v2_rtt_p50_ms=0.361+-0.080 v2_rtt_p99_ms=3.439+-0.738 v2_loss_pct=53.917+-2.333 slo_ok_v2_rtt=0.000+-0.000 slo_ok_worst_with_rtt=0.000+-0.000 victim1_ebpf_gbps=7.801+-0.843 victim2_ebpf_gbps=8.133+-1.172 vhostV1_cpu_mean=20.953+-0.900 vhostV2_cpu_mean=20.957+-1.262 track_errV1=24.056+-1.938 track_errV2=23.451+-3.227 uV1_mean=0.475+-0.000 uV2_mean=0.475+-0.000 n_active_flooders=4.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=10.000+-0.000 victim_release_s=40.520+-0.004 victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=0.006+-0.011 ubelowV2_frac=0.011+-0.021 ubelowA_frac=0.059+-0.098 ubelowB_frac=0.188+-0.078 ubelowC_frac=0.208+-0.086 ubelowD_frac=0.208+-0.067
+S3   none                 na    6 victim1_mean_gbps=8.683+-0.507 victim1_p5_gbps=5.345+-1.055 slo_ok_v1=0.564+-0.188 victim2_mean_gbps=9.071+-0.877 victim2_p5_gbps=5.470+-0.984 slo_ok_v2=0.462+-0.202 slo_ok_worst=0.457+-0.197 flooderA_iperf_gbps=16.247+-2.183 flooderA_ebpf_gbps=16.265+-2.185 flooderB_iperf_gbps=11.420+-1.640 flooderB_ebpf_gbps=11.433+-1.642 flooderC_iperf_gbps=11.199+-1.549 flooderC_ebpf_gbps=11.211+-1.551 flooderD_iperf_gbps=11.397+-1.824 flooderD_ebpf_gbps=11.410+-1.826 jain_fairness=1.000+-0.000 cpu_mean=95.690+-0.218 cpu_max=100.000+-0.000 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.258+-0.002 flooder_total_gbps=50.318+-7.007 min_flooder_own_gbps=10.871+-1.650 min_flooder_ovl_gbps=8.944+-1.302 budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=53.129+-1.143 vhostB_cpu_mean=44.995+-1.240 vhostC_cpu_mean=44.840+-1.436 vhostD_cpu_mean=45.209+-1.790 track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=16.265+-2.185 offeredB_gbps=11.433+-1.642 offeredC_gbps=11.211+-1.551 offeredD_gbps=11.410+-1.826 dip95_ovl=0.852+-0.240 dip90_ovl=0.815+-0.250 dip80_ovl=0.667+-0.233 dip95_all=0.667+-0.169 dip90_all=0.598+-0.177 dip80_all=0.444+-0.177 v2_rtt_p50_ms=0.918+-0.197 v2_rtt_p99_ms=7.003+-1.374 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.000+-0.000 slo_ok_worst_with_rtt=0.000+-0.000 victim1_ebpf_gbps=8.692+-0.508 victim2_ebpf_gbps=9.081+-0.878 vhostV1_cpu_mean=36.305+-0.862 vhostV2_cpu_mean=37.285+-0.682 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=4.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=10.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S3   pid              T40_K5    6 victim1_mean_gbps=8.959+-0.100 victim1_p5_gbps=5.531+-0.796 slo_ok_v1=0.654+-0.062 victim2_mean_gbps=9.901+-0.161 victim2_p5_gbps=6.332+-1.584 slo_ok_v2=0.637+-0.169 slo_ok_worst=0.590+-0.115 flooderA_iperf_gbps=2.942+-0.141 flooderA_ebpf_gbps=2.946+-0.141 flooderB_iperf_gbps=3.805+-0.102 flooderB_ebpf_gbps=3.810+-0.102 flooderC_iperf_gbps=4.857+-0.224 flooderC_ebpf_gbps=4.863+-0.224 flooderD_iperf_gbps=6.069+-0.303 flooderD_ebpf_gbps=6.076+-0.304 jain_fairness=0.870+-0.016 cpu_mean=92.470+-0.654 cpu_max=99.721+-0.464 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.257+-0.003 flooder_total_gbps=17.695+-0.630 min_flooder_own_gbps=2.946+-0.141 min_flooder_ovl_gbps=2.132+-0.311 budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=23.328+-1.190 vhostB_cpu_mean=25.726+-0.947 vhostC_cpu_mean=28.469+-0.630 vhostD_cpu_mean=31.678+-0.738 track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=3.003+-0.142 offeredB_gbps=3.851+-0.105 offeredC_gbps=4.896+-0.233 offeredD_gbps=6.106+-0.310 dip95_ovl=0.889+-0.099 dip90_ovl=0.704+-0.167 dip80_ovl=0.574+-0.191 dip95_all=0.543+-0.134 dip90_all=0.444+-0.120 dip80_all=0.325+-0.106 v2_rtt_p50_ms=0.532+-0.124 v2_rtt_p99_ms=5.965+-2.298 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.000+-0.000 slo_ok_worst_with_rtt=0.000+-0.000 victim1_ebpf_gbps=8.969+-0.101 victim2_ebpf_gbps=9.912+-0.162 vhostV1_cpu_mean=36.458+-1.922 vhostV2_cpu_mean=37.748+-1.800 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=4.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=10.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S3   pid             T40_K50    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=6.084+-1.301 slo_ok_v1=0.778+-0.074 victim2_mean_gbps=10.000+-0.000 victim2_p5_gbps=6.346+-1.170 slo_ok_v2=0.752+-0.068 slo_ok_worst=0.744+-0.076 flooderA_iperf_gbps=2.006+-0.276 flooderA_ebpf_gbps=2.009+-0.276 flooderB_iperf_gbps=2.974+-0.296 flooderB_ebpf_gbps=2.978+-0.296 flooderC_iperf_gbps=4.755+-0.449 flooderC_ebpf_gbps=4.760+-0.449 flooderD_iperf_gbps=7.850+-0.933 flooderD_ebpf_gbps=7.858+-0.934 jain_fairness=0.579+-0.014 cpu_mean=89.732+-0.474 cpu_max=99.336+-0.219 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.256+-0.001 flooder_total_gbps=17.607+-1.905 min_flooder_own_gbps=2.009+-0.276 min_flooder_ovl_gbps=1.780+-0.279 budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=17.002+-0.108 vhostB_cpu_mean=20.190+-0.126 vhostC_cpu_mean=24.362+-0.165 vhostD_cpu_mean=33.197+-0.128 track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=2.057+-0.281 offeredB_gbps=3.020+-0.303 offeredC_gbps=4.794+-0.453 offeredD_gbps=7.886+-0.939 dip95_ovl=0.778+-0.222 dip90_ovl=0.741+-0.269 dip80_ovl=0.574+-0.227 dip95_all=0.363+-0.073 dip90_all=0.321+-0.064 dip80_all=0.209+-0.064 v2_rtt_p50_ms=0.412+-0.064 v2_rtt_p99_ms=6.430+-1.551 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.000+-0.000 slo_ok_worst_with_rtt=0.000+-0.000 victim1_ebpf_gbps=9.011+-0.000 victim2_ebpf_gbps=10.012+-0.000 vhostV1_cpu_mean=37.156+-1.955 vhostV2_cpu_mean=38.525+-1.682 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=4.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=10.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S3   static            S4500    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=6.065+-1.228 slo_ok_v1=0.692+-0.125 victim2_mean_gbps=10.000+-0.000 victim2_p5_gbps=6.518+-0.985 slo_ok_v2=0.684+-0.120 slo_ok_worst=0.645+-0.119 flooderA_iperf_gbps=3.924+-0.045 flooderA_ebpf_gbps=3.930+-0.046 flooderB_iperf_gbps=4.099+-0.053 flooderB_ebpf_gbps=4.104+-0.053 flooderC_iperf_gbps=4.079+-0.032 flooderC_ebpf_gbps=4.084+-0.033 flooderD_iperf_gbps=4.107+-0.046 flooderD_ebpf_gbps=4.112+-0.047 jain_fairness=1.000+-0.000 cpu_mean=92.133+-0.616 cpu_max=99.815+-0.287 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.256+-0.001 flooder_total_gbps=16.230+-0.115 min_flooder_own_gbps=3.930+-0.046 min_flooder_ovl_gbps=3.934+-0.106 budget_ceiling_share=nan+-nan budget_floor_share=nan+-nan highcapA_share=nan+-nan highcapB_share=nan+-nan highcapC_share=nan+-nan highcapD_share=nan+-nan vhostA_cpu_mean=26.326+-2.124 vhostB_cpu_mean=26.432+-1.094 vhostC_cpu_mean=26.190+-0.898 vhostD_cpu_mean=26.143+-0.712 track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=3.981+-0.047 offeredB_gbps=4.144+-0.055 offeredC_gbps=4.123+-0.043 offeredD_gbps=4.151+-0.056 dip95_ovl=0.778+-0.172 dip90_ovl=0.685+-0.084 dip80_ovl=0.426+-0.130 dip95_all=0.479+-0.154 dip90_all=0.402+-0.133 dip80_all=0.274+-0.137 v2_rtt_p50_ms=0.545+-0.153 v2_rtt_p99_ms=5.648+-0.775 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.000+-0.000 slo_ok_worst_with_rtt=0.000+-0.000 victim1_ebpf_gbps=9.010+-0.000 victim2_ebpf_gbps=10.011+-0.000 vhostV1_cpu_mean=36.231+-1.966 vhostV2_cpu_mean=37.795+-2.069 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=4.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=10.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+S3   vfrot      0.8_1_2_0.94    6 victim1_mean_gbps=9.000+-0.000 victim1_p5_gbps=8.054+-0.887 slo_ok_v1=0.906+-0.075 victim2_mean_gbps=10.000+-0.000 victim2_p5_gbps=9.213+-0.942 slo_ok_v2=0.910+-0.088 slo_ok_worst=0.859+-0.081 flooderA_iperf_gbps=3.560+-1.291 flooderA_ebpf_gbps=3.565+-1.292 flooderB_iperf_gbps=4.400+-0.924 flooderB_ebpf_gbps=4.405+-0.925 flooderC_iperf_gbps=4.300+-0.792 flooderC_ebpf_gbps=4.306+-0.793 flooderD_iperf_gbps=3.097+-1.356 flooderD_ebpf_gbps=3.101+-1.357 jain_fairness=0.751+-0.096 cpu_mean=88.063+-0.690 cpu_max=95.291+-0.263 steal_mean=0.000+-0.000 steal_max=0.000+-0.000 tick_mean_s=0.250+-0.000 tick_max_s=0.256+-0.001 flooder_total_gbps=15.377+-2.074 min_flooder_own_gbps=2.489+-0.681 min_flooder_ovl_gbps=0.567+-0.802 budget_ceiling_share=0.204+-0.186 budget_floor_share=0.000+-0.000 highcapA_share=0.171+-0.159 highcapB_share=0.279+-0.170 highcapC_share=0.312+-0.109 highcapD_share=0.237+-0.157 vhostA_cpu_mean=16.806+-3.441 vhostB_cpu_mean=19.208+-2.805 vhostC_cpu_mean=19.208+-2.540 vhostD_cpu_mean=14.775+-5.444 track_errA=nan+-nan track_errB=nan+-nan track_errC=nan+-nan track_errD=nan+-nan track_err_mean=nan+-nan uA_mean=nan+-nan uB_mean=nan+-nan uC_mean=nan+-nan uD_mean=nan+-nan target_cpu=nan+-nan u_release_s=nan+-nan flooder_wait_timeouts=0.000+-0.000 offeredA_gbps=3.607+-1.303 offeredB_gbps=4.433+-0.928 offeredC_gbps=4.335+-0.796 offeredD_gbps=3.123+-1.363 dip95_ovl=0.241+-0.191 dip90_ovl=0.093+-0.084 dip80_ovl=0.019+-0.045 dip95_all=0.175+-0.097 dip90_all=0.098+-0.038 dip80_all=0.051+-0.043 v2_rtt_p50_ms=0.321+-0.035 v2_rtt_p99_ms=4.318+-1.590 v2_loss_pct=0.000+-0.000 slo_ok_v2_rtt=0.167+-0.408 slo_ok_worst_with_rtt=0.150+-0.366 victim1_ebpf_gbps=9.011+-0.000 victim2_ebpf_gbps=10.012+-0.000 vhostV1_cpu_mean=39.220+-1.195 vhostV2_cpu_mean=41.275+-1.814 track_errV1=nan+-nan track_errV2=nan+-nan uV1_mean=nan+-nan uV2_mean=nan+-nan n_active_flooders=4.000+-0.000 v1_rate_gbps=9.000+-0.000 v2_rate_gbps=10.000+-0.000 victim_release_s=nan+-nan victim_wait_timeouts=0.000+-0.000 victim_win_after_release=0.000+-0.000 tgtV1_mean=nan+-nan tgtV2_mean=nan+-nan tgtA_mean=nan+-nan tgtB_mean=nan+-nan tgtC_mean=nan+-nan tgtD_mean=nan+-nan hyb_raises=nan+-nan hyb_cuts=nan+-nan hyb_first_raise_s=nan+-nan hyb_min_be_tgt=nan+-nan exemptV1_s=nan+-nan exemptV2_s=nan+-nan exemptA_s=nan+-nan exemptB_s=nan+-nan exemptC_s=nan+-nan exemptD_s=nan+-nan ceilV1_s=nan+-nan ceilV2_s=nan+-nan ceilA_s=nan+-nan ceilB_s=nan+-nan ceilC_s=nan+-nan ceilD_s=nan+-nan ubelowV1_frac=nan+-nan ubelowV2_frac=nan+-nan ubelowA_frac=nan+-nan ubelowB_frac=nan+-nan ubelowC_frac=nan+-nan ubelowD_frac=nan+-nan
+
+SUMMARY45 from results_dyn46.csv (mean +- sd over repeats; alone excluded; ok_w_rtt = slo_ok_worst x slo_ok_v2_rtt; rtt_p99 ms over received replies; fl_X = flooder X's eBPF Gbit/s over its own window (nan: not in the scenario); jain over the active flooders (nan in S1); v1_gbps / v2_gbps = victim eBPF Gbit/s over T; host_cpu = mean host CPU %; dipXX_ovl / dipXX_all = fraction of 1 s windows with min(V1, V2) / ref < 0.XX inside the all-flooders-active window / over the whole run; trk_err = mean |e| of lqr_orig / hyb over the controlled flooders, nan for other modes)
+scen mode              param   n        ok_worst           ok_v1           ok_v2        ok_w_rtt         rtt_p99        fl_total            fl_A            fl_B            fl_C            fl_D         min_own            jain         v1_gbps         v2_gbps        host_cpu       dip95_ovl       dip90_ovl       dip80_ovl       dip95_all       dip90_all       dip80_all         trk_err
+S1   vfrot      0.8_1_2_0.94   6  0.893 +- 0.068  0.906 +- 0.081  0.949 +- 0.032  0.145 +- 0.356  4.074 +- 1.394 11.841 +- 1.646 11.841 +- 1.646    nan +-   nan    nan +-   nan    nan +-   nan 11.841 +- 1.646    nan +-   nan  9.011 +- 0.001  9.011 +- 0.001 87.870 +- 0.387  0.145 +- 0.077  0.085 +- 0.045  0.043 +- 0.035  0.145 +- 0.077  0.085 +- 0.045  0.043 +- 0.035    nan +-   nan
+S1   lqr_orig     T40_paperK   6  0.983 +- 0.042  0.983 +- 0.042  0.983 +- 0.042  0.000 +- 0.000  4.264 +- 0.411 11.661 +- 2.116 11.661 +- 2.116    nan +-   nan    nan +-   nan    nan +-   nan 11.661 +- 2.116    nan +-   nan  9.012 +- 0.000  9.012 +- 0.000 74.313 +- 1.092  0.030 +- 0.073  0.021 +- 0.052  0.009 +- 0.021  0.030 +- 0.073  0.021 +- 0.052  0.009 +- 0.021 29.841 +- 1.953
+S1   none                 na   6  0.803 +- 0.055  0.838 +- 0.050  0.829 +- 0.080  0.000 +- 0.000  4.217 +- 1.087 31.337 +- 5.210 31.337 +- 5.210    nan +-   nan    nan +-   nan    nan +-   nan 31.337 +- 5.210    nan +-   nan  9.011 +- 0.000  9.011 +- 0.000 91.820 +- 0.166  0.308 +- 0.099  0.209 +- 0.088  0.145 +- 0.084  0.308 +- 0.099  0.209 +- 0.088  0.145 +- 0.084    nan +-   nan
+S1   static            S4500   6  0.966 +- 0.031  0.970 +- 0.030  0.970 +- 0.025  0.325 +- 0.503  2.779 +- 1.383  4.007 +- 0.181  4.007 +- 0.181    nan +-   nan    nan +-   nan    nan +-   nan  4.007 +- 0.181    nan +-   nan  9.012 +- 0.000  9.012 +- 0.000 83.808 +- 1.348  0.060 +- 0.053  0.026 +- 0.040  0.009 +- 0.013  0.060 +- 0.053  0.026 +- 0.040  0.009 +- 0.013    nan +-   nan
+S1   pid              T40_K5   6  0.987 +- 0.021  0.987 +- 0.021  1.000 +- 0.000  0.829 +- 0.406  1.548 +- 0.727  2.482 +- 0.138  2.482 +- 0.138    nan +-   nan    nan +-   nan    nan +-   nan  2.482 +- 0.138    nan +-   nan  9.012 +- 0.000  9.012 +- 0.000 78.652 +- 1.243  0.013 +- 0.021  0.009 +- 0.021  0.000 +- 0.000  0.013 +- 0.021  0.009 +- 0.021  0.000 +- 0.000    nan +-   nan
+S1   pid             T40_K50   6  0.983 +- 0.031  0.983 +- 0.031  1.000 +- 0.000  0.829 +- 0.406  1.377 +- 0.685  2.125 +- 0.194  2.125 +- 0.194    nan +-   nan    nan +-   nan    nan +-   nan  2.125 +- 0.194    nan +-   nan  9.012 +- 0.000  9.012 +- 0.000 77.370 +- 1.067  0.017 +- 0.031  0.004 +- 0.010  0.000 +- 0.000  0.017 +- 0.031  0.004 +- 0.010  0.000 +- 0.000    nan +-   nan
+S2   vfrot      0.8_1_2_0.94   6  0.889 +- 0.068  0.901 +- 0.059  0.940 +- 0.064  0.000 +- 0.000  4.323 +- 0.665 12.612 +- 1.660  6.030 +- 0.710  6.582 +- 1.388    nan +-   nan    nan +-   nan  5.773 +- 0.773  0.978 +- 0.030  9.011 +- 0.001  9.011 +- 0.001 88.128 +- 0.296  0.162 +- 0.095  0.091 +- 0.038  0.040 +- 0.031  0.158 +- 0.102  0.081 +- 0.038  0.034 +- 0.026    nan +-   nan
+S2   lqr_orig     T40_paperK   6  0.949 +- 0.036  0.966 +- 0.039  0.966 +- 0.039  0.000 +- 0.000  4.080 +- 0.617 15.995 +- 3.046  8.509 +- 1.517  7.486 +- 1.668    nan +-   nan    nan +-   nan  7.410 +- 1.512  0.998 +- 0.002  9.011 +- 0.000  9.011 +- 0.000 79.353 +- 2.535  0.061 +- 0.054  0.045 +- 0.037  0.010 +- 0.016  0.064 +- 0.062  0.047 +- 0.038  0.017 +- 0.026 22.522 +- 2.282
+S2   none                 na   6  0.598 +- 0.120  0.603 +- 0.127  0.637 +- 0.088  0.000 +- 0.000  6.138 +- 0.689 34.553 +- 5.548 18.543 +- 3.492 16.010 +- 2.067    nan +-   nan    nan +-   nan 16.010 +- 2.067  1.000 +- 0.001  8.846 +- 0.255  8.934 +- 0.123 94.113 +- 0.277  0.652 +- 0.118  0.601 +- 0.190  0.465 +- 0.186  0.590 +- 0.129  0.534 +- 0.178  0.410 +- 0.169    nan +-   nan
+S2   static            S4500   6  0.808 +- 0.050  0.825 +- 0.065  0.889 +- 0.050  0.000 +- 0.000  4.838 +- 1.167  8.244 +- 0.072  4.079 +- 0.046  4.165 +- 0.058    nan +-   nan    nan +-   nan  4.079 +- 0.046  1.000 +- 0.000  9.011 +- 0.000  9.011 +- 0.000 90.078 +- 0.456  0.283 +- 0.060  0.222 +- 0.076  0.146 +- 0.035  0.261 +- 0.055  0.201 +- 0.064  0.128 +- 0.032    nan +-   nan
+S2   pid              T40_K5   6  0.910 +- 0.027  0.931 +- 0.027  0.932 +- 0.045  0.154 +- 0.377  3.518 +- 1.306  5.632 +- 0.060  2.378 +- 0.071  3.254 +- 0.085    nan +-   nan    nan +-   nan  2.378 +- 0.071  0.955 +- 0.011  9.011 +- 0.000  9.011 +- 0.000 86.507 +- 0.530  0.116 +- 0.052  0.076 +- 0.050  0.061 +- 0.043  0.120 +- 0.039  0.073 +- 0.038  0.060 +- 0.031    nan +-   nan
+S2   pid             T40_K50   6  0.914 +- 0.048  0.919 +- 0.050  0.957 +- 0.021  0.000 +- 0.000  3.740 +- 1.252  4.730 +- 0.279  1.991 +- 0.147  2.739 +- 0.145    nan +-   nan    nan +-   nan  1.991 +- 0.147  0.969 +- 0.006  9.011 +- 0.001  9.012 +- 0.000 83.793 +- 0.826  0.111 +- 0.063  0.051 +- 0.041  0.010 +- 0.025  0.120 +- 0.053  0.064 +- 0.039  0.013 +- 0.031    nan +-   nan
+S3   vfrot      0.8_1_2_0.94   6  0.859 +- 0.081  0.906 +- 0.076  0.910 +- 0.088  0.149 +- 0.366  4.318 +- 1.590 15.377 +- 2.074  3.565 +- 1.292  4.405 +- 0.925  4.306 +- 0.793  3.101 +- 1.357  2.490 +- 0.681  0.751 +- 0.096  9.011 +- 0.000 10.012 +- 0.001 88.065 +- 0.690  0.241 +- 0.191  0.093 +- 0.084  0.019 +- 0.045  0.175 +- 0.097  0.098 +- 0.038  0.051 +- 0.043    nan +-   nan
+S3   lqr_orig     T40_paperK   6  0.295 +- 0.108  0.355 +- 0.107  0.299 +- 0.118  0.000 +- 0.000  3.439 +- 0.738 54.448 +- 6.686 15.601 +- 1.691 13.031 +- 1.853 13.753 +- 2.148 12.062 +- 2.233 11.415 +- 2.099  0.984 +- 0.013  7.801 +- 0.843  8.133 +- 1.172 66.613 +- 1.864  0.852 +- 0.152  0.796 +- 0.191  0.759 +- 0.191  0.765 +- 0.082  0.718 +- 0.100  0.641 +- 0.118 25.529 +- 1.534
+S3   none                 na   6  0.457 +- 0.197  0.564 +- 0.189  0.462 +- 0.202  0.000 +- 0.000  7.003 +- 1.374 50.318 +- 7.007 16.265 +- 2.185 11.433 +- 1.642 11.211 +- 1.551 11.410 +- 1.826 10.871 +- 1.650  1.000 +- 0.000  8.692 +- 0.508  9.081 +- 0.878 95.688 +- 0.217  0.852 +- 0.240  0.815 +- 0.250  0.667 +- 0.233  0.667 +- 0.169  0.598 +- 0.177  0.444 +- 0.177    nan +-   nan
+S3   static            S4500   6  0.645 +- 0.119  0.692 +- 0.125  0.684 +- 0.120  0.000 +- 0.000  5.648 +- 0.775 16.230 +- 0.115  3.930 +- 0.045  4.104 +- 0.053  4.085 +- 0.033  4.112 +- 0.047  3.930 +- 0.045  1.000 +- 0.000  9.010 +- 0.001 10.011 +- 0.001 92.135 +- 0.615  0.778 +- 0.172  0.685 +- 0.084  0.426 +- 0.130  0.479 +- 0.154  0.402 +- 0.133  0.274 +- 0.137    nan +-   nan
+S3   pid              T40_K5   6  0.590 +- 0.115  0.654 +- 0.062  0.637 +- 0.169  0.000 +- 0.000  5.965 +- 2.298 17.695 +- 0.630  2.946 +- 0.141  3.811 +- 0.102  4.863 +- 0.224  6.076 +- 0.304  2.946 +- 0.141  0.870 +- 0.016  8.969 +- 0.101  9.912 +- 0.162 92.470 +- 0.653  0.889 +- 0.099  0.704 +- 0.167  0.574 +- 0.191  0.543 +- 0.134  0.444 +- 0.120  0.325 +- 0.106    nan +-   nan
+S3   pid             T40_K50   6  0.744 +- 0.076  0.778 +- 0.074  0.752 +- 0.068  0.000 +- 0.000  6.430 +- 1.551 17.607 +- 1.905  2.010 +- 0.276  2.978 +- 0.296  4.761 +- 0.449  7.858 +- 0.934  2.010 +- 0.276  0.579 +- 0.014  9.011 +- 0.001 10.012 +- 0.001 89.733 +- 0.474  0.778 +- 0.222  0.741 +- 0.269  0.574 +- 0.227  0.363 +- 0.073  0.321 +- 0.064  0.209 +- 0.064    nan +-   nan
+PAIRED S1 vs vfrot 0.8_1_2_0.94 (per repeat: config - reference, mean +- sd, W/T/L = better/equal/worse than the reference in the same repeat (rtt_p99, host_cpu, dips and trk_err: lower is better, all others higher), p = two-sided paired t-test; nan where a value is missing)
+   ok_worst lqr_orig     T40_paperK n=6   +0.090 +-  0.087 W/T/L 5/0/1 p=0.053
+   ok_worst none                 na n=6   -0.090 +-  0.055 W/T/L 0/1/5 p=0.011
+   ok_worst static            S4500 n=6   +0.073 +-  0.044 W/T/L 6/0/0 p=0.010
+   ok_worst pid              T40_K5 n=6   +0.094 +-  0.051 W/T/L 6/0/0 p=0.006
+   ok_worst pid             T40_K50 n=6   +0.090 +-  0.045 W/T/L 6/0/0 p=0.005
+      ok_v1 lqr_orig     T40_paperK n=6   +0.077 +-  0.100 W/T/L 4/1/1 p=0.119
+      ok_v1 none                 na n=6   -0.068 +-  0.066 W/T/L 1/1/4 p=0.052
+      ok_v1 static            S4500 n=6   +0.064 +-  0.056 W/T/L 5/1/0 p=0.037
+      ok_v1 pid              T40_K5 n=6   +0.081 +-  0.064 W/T/L 5/1/0 p=0.026
+      ok_v1 pid             T40_K50 n=6   +0.077 +-  0.061 W/T/L 5/1/0 p=0.027
+      ok_v2 lqr_orig     T40_paperK n=6   +0.034 +-  0.042 W/T/L 5/0/1 p=0.102
+      ok_v2 none                 na n=6   -0.119 +-  0.088 W/T/L 0/1/5 p=0.021
+      ok_v2 static            S4500 n=6   +0.022 +-  0.044 W/T/L 3/1/2 p=0.281
+      ok_v2 pid              T40_K5 n=6   +0.052 +-  0.032 W/T/L 6/0/0 p=0.012
+      ok_v2 pid             T40_K50 n=6   +0.052 +-  0.032 W/T/L 6/0/0 p=0.012
+   ok_w_rtt lqr_orig     T40_paperK n=6   -0.145 +-  0.356 W/T/L 0/5/1 p=0.363
+   ok_w_rtt none                 na n=6   -0.145 +-  0.356 W/T/L 0/5/1 p=0.363
+   ok_w_rtt static            S4500 n=6   +0.179 +-  0.403 W/T/L 2/4/0 p=0.325
+   ok_w_rtt pid              T40_K5 n=6   +0.684 +-  0.482 W/T/L 5/1/0 p=0.018
+   ok_w_rtt pid             T40_K50 n=6   +0.684 +-  0.482 W/T/L 5/1/0 p=0.018
+    rtt_p99 lqr_orig     T40_paperK n=6   +0.190 +-  1.082 W/T/L 3/0/3 p=0.685
+    rtt_p99 none                 na n=6   +0.143 +-  1.536 W/T/L 3/0/3 p=0.829
+    rtt_p99 static            S4500 n=6   -1.295 +-  1.395 W/T/L 5/0/1 p=0.072
+    rtt_p99 pid              T40_K5 n=6   -2.526 +-  1.387 W/T/L 5/0/1 p=0.007
+    rtt_p99 pid             T40_K50 n=6   -2.698 +-  0.921 W/T/L 6/0/0 p=0.001
+   fl_total lqr_orig     T40_paperK n=6   -0.180 +-  1.306 W/T/L 3/0/3 p=0.750
+   fl_total none                 na n=6  +19.496 +-  3.939 W/T/L 6/0/0 p=0.000
+   fl_total static            S4500 n=6   -7.834 +-  1.751 W/T/L 0/0/6 p=0.000
+   fl_total pid              T40_K5 n=6   -9.358 +-  1.529 W/T/L 0/0/6 p=0.000
+   fl_total pid             T40_K50 n=6   -9.716 +-  1.472 W/T/L 0/0/6 p=0.000
+       fl_A lqr_orig     T40_paperK n=6   -0.180 +-  1.306 W/T/L 3/0/3 p=0.750
+       fl_A none                 na n=6  +19.496 +-  3.939 W/T/L 6/0/0 p=0.000
+       fl_A static            S4500 n=6   -7.834 +-  1.751 W/T/L 0/0/6 p=0.000
+       fl_A pid              T40_K5 n=6   -9.358 +-  1.529 W/T/L 0/0/6 p=0.000
+       fl_A pid             T40_K50 n=6   -9.716 +-  1.472 W/T/L 0/0/6 p=0.000
+    min_own lqr_orig     T40_paperK n=6   -0.180 +-  1.306 W/T/L 3/0/3 p=0.750
+    min_own none                 na n=6  +19.496 +-  3.939 W/T/L 6/0/0 p=0.000
+    min_own static            S4500 n=6   -7.834 +-  1.751 W/T/L 0/0/6 p=0.000
+    min_own pid              T40_K5 n=6   -9.358 +-  1.529 W/T/L 0/0/6 p=0.000
+    min_own pid             T40_K50 n=6   -9.716 +-  1.472 W/T/L 0/0/6 p=0.000
+    v1_gbps lqr_orig     T40_paperK n=6   +0.001 +-  0.001 W/T/L 4/1/1 p=0.203
+    v1_gbps none                 na n=6   -0.000 +-  0.001 W/T/L 0/4/2 p=0.175
+    v1_gbps static            S4500 n=6   +0.001 +-  0.001 W/T/L 3/3/0 p=0.076
+    v1_gbps pid              T40_K5 n=6   +0.001 +-  0.001 W/T/L 3/3/0 p=0.076
+    v1_gbps pid             T40_K50 n=6   +0.001 +-  0.001 W/T/L 4/2/0 p=0.025
+    v2_gbps lqr_orig     T40_paperK n=6   +0.001 +-  0.001 W/T/L 4/2/0 p=0.025
+    v2_gbps none                 na n=6   -0.001 +-  0.001 W/T/L 0/3/3 p=0.076
+    v2_gbps static            S4500 n=6   +0.001 +-  0.001 W/T/L 3/3/0 p=0.076
+    v2_gbps pid              T40_K5 n=6   +0.001 +-  0.001 W/T/L 4/2/0 p=0.025
+    v2_gbps pid             T40_K50 n=6   +0.001 +-  0.001 W/T/L 4/2/0 p=0.025
+   host_cpu lqr_orig     T40_paperK n=6  -13.557 +-  1.285 W/T/L 6/0/0 p=0.000
+   host_cpu none                 na n=6   +3.950 +-  0.460 W/T/L 0/0/6 p=0.000
+   host_cpu static            S4500 n=6   -4.062 +-  1.489 W/T/L 6/0/0 p=0.001
+   host_cpu pid              T40_K5 n=6   -9.218 +-  1.432 W/T/L 6/0/0 p=0.000
+   host_cpu pid             T40_K50 n=6  -10.500 +-  1.256 W/T/L 6/0/0 p=0.000
+  dip95_ovl lqr_orig     T40_paperK n=6   -0.115 +-  0.112 W/T/L 5/0/1 p=0.053
+  dip95_ovl none                 na n=6   +0.162 +-  0.062 W/T/L 0/0/6 p=0.001
+  dip95_ovl static            S4500 n=6   -0.085 +-  0.042 W/T/L 6/0/0 p=0.004
+  dip95_ovl pid              T40_K5 n=6   -0.132 +-  0.059 W/T/L 6/0/0 p=0.003
+  dip95_ovl pid             T40_K50 n=6   -0.128 +-  0.061 W/T/L 6/0/0 p=0.004
+  dip90_ovl lqr_orig     T40_paperK n=6   -0.064 +-  0.081 W/T/L 5/0/1 p=0.109
+  dip90_ovl none                 na n=6   +0.124 +-  0.059 W/T/L 0/0/6 p=0.004
+  dip90_ovl static            S4500 n=6   -0.060 +-  0.031 W/T/L 6/0/0 p=0.005
+  dip90_ovl pid              T40_K5 n=6   -0.077 +-  0.032 W/T/L 6/0/0 p=0.002
+  dip90_ovl pid             T40_K50 n=6   -0.081 +-  0.038 W/T/L 6/0/0 p=0.003
+  dip80_ovl lqr_orig     T40_paperK n=6   -0.034 +-  0.045 W/T/L 4/1/1 p=0.121
+  dip80_ovl none                 na n=6   +0.103 +-  0.056 W/T/L 0/0/6 p=0.007
+  dip80_ovl static            S4500 n=6   -0.034 +-  0.027 W/T/L 5/1/0 p=0.025
+  dip80_ovl pid              T40_K5 n=6   -0.043 +-  0.035 W/T/L 5/1/0 p=0.031
+  dip80_ovl pid             T40_K50 n=6   -0.043 +-  0.035 W/T/L 5/1/0 p=0.031
+  dip95_all lqr_orig     T40_paperK n=6   -0.115 +-  0.112 W/T/L 5/0/1 p=0.053
+  dip95_all none                 na n=6   +0.162 +-  0.062 W/T/L 0/0/6 p=0.001
+  dip95_all static            S4500 n=6   -0.085 +-  0.042 W/T/L 6/0/0 p=0.004
+  dip95_all pid              T40_K5 n=6   -0.132 +-  0.059 W/T/L 6/0/0 p=0.003
+  dip95_all pid             T40_K50 n=6   -0.128 +-  0.061 W/T/L 6/0/0 p=0.004
+  dip90_all lqr_orig     T40_paperK n=6   -0.064 +-  0.081 W/T/L 5/0/1 p=0.109
+  dip90_all none                 na n=6   +0.124 +-  0.059 W/T/L 0/0/6 p=0.004
+  dip90_all static            S4500 n=6   -0.060 +-  0.031 W/T/L 6/0/0 p=0.005
+  dip90_all pid              T40_K5 n=6   -0.077 +-  0.032 W/T/L 6/0/0 p=0.002
+  dip90_all pid             T40_K50 n=6   -0.081 +-  0.038 W/T/L 6/0/0 p=0.003
+  dip80_all lqr_orig     T40_paperK n=6   -0.034 +-  0.045 W/T/L 4/1/1 p=0.121
+  dip80_all none                 na n=6   +0.103 +-  0.056 W/T/L 0/0/6 p=0.007
+  dip80_all static            S4500 n=6   -0.034 +-  0.027 W/T/L 5/1/0 p=0.025
+  dip80_all pid              T40_K5 n=6   -0.043 +-  0.035 W/T/L 5/1/0 p=0.031
+  dip80_all pid             T40_K50 n=6   -0.043 +-  0.035 W/T/L 5/1/0 p=0.031
+PAIRED S2 vs vfrot 0.8_1_2_0.94 (per repeat: config - reference, mean +- sd, W/T/L = better/equal/worse than the reference in the same repeat (rtt_p99, host_cpu, dips and trk_err: lower is better, all others higher), p = two-sided paired t-test; nan where a value is missing)
+   ok_worst lqr_orig     T40_paperK n=6   +0.060 +-  0.087 W/T/L 4/1/1 p=0.153
+   ok_worst none                 na n=6   -0.290 +-  0.133 W/T/L 0/0/6 p=0.003
+   ok_worst static            S4500 n=6   -0.081 +-  0.091 W/T/L 0/2/4 p=0.080
+   ok_worst pid              T40_K5 n=6   +0.021 +-  0.047 W/T/L 4/0/2 p=0.314
+   ok_worst pid             T40_K50 n=6   +0.026 +-  0.071 W/T/L 4/0/2 p=0.413
+      ok_v1 lqr_orig     T40_paperK n=6   +0.064 +-  0.091 W/T/L 4/1/1 p=0.146
+      ok_v1 none                 na n=6   -0.299 +-  0.143 W/T/L 0/0/6 p=0.004
+      ok_v1 static            S4500 n=6   -0.077 +-  0.096 W/T/L 1/1/4 p=0.107
+      ok_v1 pid              T40_K5 n=6   +0.030 +-  0.038 W/T/L 4/1/1 p=0.107
+      ok_v1 pid             T40_K50 n=6   +0.017 +-  0.074 W/T/L 3/0/3 p=0.589
+      ok_v2 lqr_orig     T40_paperK n=6   +0.026 +-  0.089 W/T/L 2/2/2 p=0.510
+      ok_v2 none                 na n=6   -0.303 +-  0.069 W/T/L 0/0/6 p=0.000
+      ok_v2 static            S4500 n=6   -0.051 +-  0.049 W/T/L 0/2/4 p=0.049
+      ok_v2 pid              T40_K5 n=6   -0.008 +-  0.048 W/T/L 3/0/3 p=0.681
+      ok_v2 pid             T40_K50 n=6   +0.017 +-  0.070 W/T/L 3/1/2 p=0.577
+   ok_w_rtt lqr_orig     T40_paperK n=6   +0.000 +-  0.000 W/T/L 0/6/0 p=1.000
+   ok_w_rtt none                 na n=6   +0.000 +-  0.000 W/T/L 0/6/0 p=1.000
+   ok_w_rtt static            S4500 n=6   +0.000 +-  0.000 W/T/L 0/6/0 p=1.000
+   ok_w_rtt pid              T40_K5 n=6   +0.154 +-  0.377 W/T/L 1/5/0 p=0.363
+   ok_w_rtt pid             T40_K50 n=6   +0.000 +-  0.000 W/T/L 0/6/0 p=1.000
+    rtt_p99 lqr_orig     T40_paperK n=6   -0.243 +-  0.959 W/T/L 3/0/3 p=0.562
+    rtt_p99 none                 na n=6   +1.815 +-  1.059 W/T/L 0/0/6 p=0.009
+    rtt_p99 static            S4500 n=6   +0.515 +-  0.967 W/T/L 2/0/4 p=0.249
+    rtt_p99 pid              T40_K5 n=6   -0.806 +-  1.006 W/T/L 5/0/1 p=0.107
+    rtt_p99 pid             T40_K50 n=6   -0.583 +-  1.740 W/T/L 4/0/2 p=0.449
+   fl_total lqr_orig     T40_paperK n=6   +3.383 +-  3.096 W/T/L 5/0/1 p=0.044
+   fl_total none                 na n=6  +21.941 +-  4.751 W/T/L 6/0/0 p=0.000
+   fl_total static            S4500 n=6   -4.368 +-  1.626 W/T/L 0/0/6 p=0.001
+   fl_total pid              T40_K5 n=6   -6.980 +-  1.633 W/T/L 0/0/6 p=0.000
+   fl_total pid             T40_K50 n=6   -7.882 +-  1.476 W/T/L 0/0/6 p=0.000
+       fl_A lqr_orig     T40_paperK n=6   +2.480 +-  1.473 W/T/L 6/0/0 p=0.009
+       fl_A none                 na n=6  +12.513 +-  3.321 W/T/L 6/0/0 p=0.000
+       fl_A static            S4500 n=6   -1.951 +-  0.719 W/T/L 0/0/6 p=0.001
+       fl_A pid              T40_K5 n=6   -3.652 +-  0.706 W/T/L 0/0/6 p=0.000
+       fl_A pid             T40_K50 n=6   -4.038 +-  0.649 W/T/L 0/0/6 p=0.000
+       fl_B lqr_orig     T40_paperK n=6   +0.903 +-  2.025 W/T/L 4/0/2 p=0.324
+       fl_B none                 na n=6   +9.428 +-  1.718 W/T/L 6/0/0 p=0.000
+       fl_B static            S4500 n=6   -2.417 +-  1.375 W/T/L 0/0/6 p=0.008
+       fl_B pid              T40_K5 n=6   -3.328 +-  1.417 W/T/L 0/0/6 p=0.002
+       fl_B pid             T40_K50 n=6   -3.844 +-  1.277 W/T/L 0/0/6 p=0.001
+    min_own lqr_orig     T40_paperK n=6   +1.637 +-  1.137 W/T/L 5/0/1 p=0.017
+    min_own none                 na n=6  +10.238 +-  1.819 W/T/L 6/0/0 p=0.000
+    min_own static            S4500 n=6   -1.694 +-  0.785 W/T/L 0/0/6 p=0.003
+    min_own pid              T40_K5 n=6   -3.395 +-  0.744 W/T/L 0/0/6 p=0.000
+    min_own pid             T40_K50 n=6   -3.782 +-  0.689 W/T/L 0/0/6 p=0.000
+       jain lqr_orig     T40_paperK n=6   +0.020 +-  0.031 W/T/L 6/0/0 p=0.170
+       jain none                 na n=6   +0.022 +-  0.030 W/T/L 6/0/0 p=0.134
+       jain static            S4500 n=6   +0.022 +-  0.030 W/T/L 6/0/0 p=0.125
+       jain pid              T40_K5 n=6   -0.023 +-  0.033 W/T/L 2/0/4 p=0.149
+       jain pid             T40_K50 n=6   -0.009 +-  0.029 W/T/L 1/0/5 p=0.492
+    v1_gbps lqr_orig     T40_paperK n=6   -0.000 +-  0.001 W/T/L 1/3/2 p=0.611
+    v1_gbps none                 na n=6   -0.165 +-  0.255 W/T/L 0/0/6 p=0.173
+    v1_gbps static            S4500 n=6   -0.000 +-  0.001 W/T/L 0/4/2 p=0.175
+    v1_gbps pid              T40_K5 n=6   -0.000 +-  0.001 W/T/L 0/4/2 p=0.175
+    v1_gbps pid             T40_K50 n=6   +0.000 +-  0.001 W/T/L 2/3/1 p=0.611
+    v2_gbps lqr_orig     T40_paperK n=6   -0.000 +-  0.001 W/T/L 1/3/2 p=0.611
+    v2_gbps none                 na n=6   -0.077 +-  0.123 W/T/L 0/0/6 p=0.186
+    v2_gbps static            S4500 n=6   -0.000 +-  0.001 W/T/L 0/4/2 p=0.175
+    v2_gbps pid              T40_K5 n=6   -0.000 +-  0.001 W/T/L 1/3/2 p=0.611
+    v2_gbps pid             T40_K50 n=6   +0.001 +-  0.001 W/T/L 3/3/0 p=0.076
+   host_cpu lqr_orig     T40_paperK n=6   -8.775 +-  2.685 W/T/L 6/0/0 p=0.000
+   host_cpu none                 na n=6   +5.985 +-  0.477 W/T/L 0/0/6 p=0.000
+   host_cpu static            S4500 n=6   +1.950 +-  0.578 W/T/L 0/0/6 p=0.000
+   host_cpu pid              T40_K5 n=6   -1.622 +-  0.732 W/T/L 6/0/0 p=0.003
+   host_cpu pid             T40_K50 n=6   -4.335 +-  1.045 W/T/L 6/0/0 p=0.000
+  dip95_ovl lqr_orig     T40_paperK n=6   -0.101 +-  0.128 W/T/L 4/1/1 p=0.111
+  dip95_ovl none                 na n=6   +0.490 +-  0.112 W/T/L 0/0/6 p=0.000
+  dip95_ovl static            S4500 n=6   +0.121 +-  0.108 W/T/L 0/1/5 p=0.041
+  dip95_ovl pid              T40_K5 n=6   -0.045 +-  0.063 W/T/L 4/0/2 p=0.137
+  dip95_ovl pid             T40_K50 n=6   -0.051 +-  0.087 W/T/L 4/0/2 p=0.215
+  dip90_ovl lqr_orig     T40_paperK n=6   -0.045 +-  0.057 W/T/L 4/1/1 p=0.107
+  dip90_ovl none                 na n=6   +0.510 +-  0.166 W/T/L 0/0/6 p=0.001
+  dip90_ovl static            S4500 n=6   +0.131 +-  0.071 W/T/L 0/0/6 p=0.006
+  dip90_ovl pid              T40_K5 n=6   -0.015 +-  0.063 W/T/L 2/1/3 p=0.580
+  dip90_ovl pid             T40_K50 n=6   -0.040 +-  0.037 W/T/L 4/2/0 p=0.043
+  dip80_ovl lqr_orig     T40_paperK n=6   -0.030 +-  0.038 W/T/L 5/0/1 p=0.111
+  dip80_ovl none                 na n=6   +0.424 +-  0.183 W/T/L 0/0/6 p=0.002
+  dip80_ovl static            S4500 n=6   +0.106 +-  0.042 W/T/L 0/0/6 p=0.002
+  dip80_ovl pid              T40_K5 n=6   +0.020 +-  0.063 W/T/L 1/1/4 p=0.465
+  dip80_ovl pid             T40_K50 n=6   -0.030 +-  0.019 W/T/L 5/1/0 p=0.012
+  dip95_all lqr_orig     T40_paperK n=6   -0.094 +-  0.141 W/T/L 4/1/1 p=0.164
+  dip95_all none                 na n=6   +0.432 +-  0.133 W/T/L 0/0/6 p=0.001
+  dip95_all static            S4500 n=6   +0.103 +-  0.108 W/T/L 1/0/5 p=0.067
+  dip95_all pid              T40_K5 n=6   -0.038 +-  0.074 W/T/L 4/0/2 p=0.258
+  dip95_all pid             T40_K50 n=6   -0.038 +-  0.087 W/T/L 4/0/2 p=0.328
+  dip90_all lqr_orig     T40_paperK n=6   -0.034 +-  0.060 W/T/L 4/1/1 p=0.221
+  dip90_all none                 na n=6   +0.453 +-  0.156 W/T/L 0/0/6 p=0.001
+  dip90_all static            S4500 n=6   +0.120 +-  0.055 W/T/L 0/0/6 p=0.003
+  dip90_all pid              T40_K5 n=6   -0.009 +-  0.055 W/T/L 2/0/4 p=0.721
+  dip90_all pid             T40_K50 n=6   -0.017 +-  0.035 W/T/L 4/0/2 p=0.285
+  dip80_all lqr_orig     T40_paperK n=6   -0.017 +-  0.042 W/T/L 4/1/1 p=0.364
+  dip80_all none                 na n=6   +0.376 +-  0.166 W/T/L 0/0/6 p=0.003
+  dip80_all static            S4500 n=6   +0.094 +-  0.035 W/T/L 0/0/6 p=0.001
+  dip80_all pid              T40_K5 n=6   +0.026 +-  0.046 W/T/L 1/1/4 p=0.229
+  dip80_all pid             T40_K50 n=6   -0.021 +-  0.019 W/T/L 4/2/0 p=0.042
+PAIRED S3 vs vfrot 0.8_1_2_0.94 (per repeat: config - reference, mean +- sd, W/T/L = better/equal/worse than the reference in the same repeat (rtt_p99, host_cpu, dips and trk_err: lower is better, all others higher), p = two-sided paired t-test; nan where a value is missing)
+   ok_worst lqr_orig     T40_paperK n=6   -0.564 +-  0.118 W/T/L 0/0/6 p=0.000
+   ok_worst none                 na n=6   -0.402 +-  0.200 W/T/L 0/0/6 p=0.004
+   ok_worst static            S4500 n=6   -0.214 +-  0.111 W/T/L 0/0/6 p=0.005
+   ok_worst pid              T40_K5 n=6   -0.269 +-  0.122 W/T/L 0/0/6 p=0.003
+   ok_worst pid             T40_K50 n=6   -0.115 +-  0.106 W/T/L 1/0/5 p=0.045
+      ok_v1 lqr_orig     T40_paperK n=6   -0.551 +-  0.132 W/T/L 0/0/6 p=0.000
+      ok_v1 none                 na n=6   -0.342 +-  0.224 W/T/L 0/0/6 p=0.013
+      ok_v1 static            S4500 n=6   -0.214 +-  0.120 W/T/L 0/0/6 p=0.007
+      ok_v1 pid              T40_K5 n=6   -0.252 +-  0.102 W/T/L 0/0/6 p=0.002
+      ok_v1 pid             T40_K50 n=6   -0.128 +-  0.116 W/T/L 1/0/5 p=0.043
+      ok_v2 lqr_orig     T40_paperK n=6   -0.611 +-  0.125 W/T/L 0/0/6 p=0.000
+      ok_v2 none                 na n=6   -0.449 +-  0.167 W/T/L 0/0/6 p=0.001
+      ok_v2 static            S4500 n=6   -0.227 +-  0.089 W/T/L 0/0/6 p=0.002
+      ok_v2 pid              T40_K5 n=6   -0.274 +-  0.150 W/T/L 0/0/6 p=0.007
+      ok_v2 pid             T40_K50 n=6   -0.158 +-  0.088 W/T/L 0/0/6 p=0.007
+   ok_w_rtt lqr_orig     T40_paperK n=6   -0.149 +-  0.366 W/T/L 0/5/1 p=0.363
+   ok_w_rtt none                 na n=6   -0.149 +-  0.366 W/T/L 0/5/1 p=0.363
+   ok_w_rtt static            S4500 n=6   -0.149 +-  0.366 W/T/L 0/5/1 p=0.363
+   ok_w_rtt pid              T40_K5 n=6   -0.149 +-  0.366 W/T/L 0/5/1 p=0.363
+   ok_w_rtt pid             T40_K50 n=6   -0.149 +-  0.366 W/T/L 0/5/1 p=0.363
+    rtt_p99 lqr_orig     T40_paperK n=6   -0.879 +-  2.228 W/T/L 4/0/2 p=0.378
+    rtt_p99 none                 na n=6   +2.685 +-  1.970 W/T/L 1/0/5 p=0.021
+    rtt_p99 static            S4500 n=6   +1.330 +-  1.946 W/T/L 1/0/5 p=0.155
+    rtt_p99 pid              T40_K5 n=6   +1.647 +-  1.965 W/T/L 1/0/5 p=0.095
+    rtt_p99 pid             T40_K50 n=6   +2.112 +-  0.926 W/T/L 0/0/6 p=0.003
+   fl_total lqr_orig     T40_paperK n=6  +39.071 +-  5.852 W/T/L 6/0/0 p=0.000
+   fl_total none                 na n=6  +34.941 +-  6.139 W/T/L 6/0/0 p=0.000
+   fl_total static            S4500 n=6   +0.853 +-  2.064 W/T/L 3/0/3 p=0.358
+   fl_total pid              T40_K5 n=6   +2.318 +-  1.870 W/T/L 6/0/0 p=0.029
+   fl_total pid             T40_K50 n=6   +2.230 +-  1.843 W/T/L 6/0/0 p=0.031
+       fl_A lqr_orig     T40_paperK n=6  +12.036 +-  1.144 W/T/L 6/0/0 p=0.000
+       fl_A none                 na n=6  +12.700 +-  1.605 W/T/L 6/0/0 p=0.000
+       fl_A static            S4500 n=6   +0.365 +-  1.311 W/T/L 4/0/2 p=0.526
+       fl_A pid              T40_K5 n=6   -0.619 +-  1.230 W/T/L 3/0/3 p=0.273
+       fl_A pid             T40_K50 n=6   -1.555 +-  1.110 W/T/L 0/0/6 p=0.019
+       fl_B lqr_orig     T40_paperK n=6   +8.626 +-  1.723 W/T/L 6/0/0 p=0.000
+       fl_B none                 na n=6   +7.027 +-  1.423 W/T/L 6/0/0 p=0.000
+       fl_B static            S4500 n=6   -0.301 +-  0.943 W/T/L 2/0/4 p=0.470
+       fl_B pid              T40_K5 n=6   -0.595 +-  0.953 W/T/L 2/0/4 p=0.187
+       fl_B pid             T40_K50 n=6   -1.427 +-  0.806 W/T/L 0/0/6 p=0.007
+       fl_C lqr_orig     T40_paperK n=6   +9.447 +-  2.108 W/T/L 6/0/0 p=0.000
+       fl_C none                 na n=6   +6.905 +-  1.392 W/T/L 6/0/0 p=0.000
+       fl_C static            S4500 n=6   -0.221 +-  0.773 W/T/L 2/0/4 p=0.514
+       fl_C pid              T40_K5 n=6   +0.557 +-  0.789 W/T/L 4/0/2 p=0.145
+       fl_C pid             T40_K50 n=6   +0.454 +-  0.805 W/T/L 3/0/3 p=0.225
+       fl_D lqr_orig     T40_paperK n=6   +8.960 +-  3.235 W/T/L 6/0/0 p=0.001
+       fl_D none                 na n=6   +8.309 +-  2.620 W/T/L 6/0/0 p=0.001
+       fl_D static            S4500 n=6   +1.010 +-  1.353 W/T/L 5/0/1 p=0.127
+       fl_D pid              T40_K5 n=6   +2.975 +-  1.572 W/T/L 6/0/0 p=0.006
+       fl_D pid             T40_K50 n=6   +4.757 +-  1.986 W/T/L 6/0/0 p=0.002
+    min_own lqr_orig     T40_paperK n=6   +8.925 +-  2.418 W/T/L 6/0/0 p=0.000
+    min_own none                 na n=6   +8.381 +-  2.229 W/T/L 6/0/0 p=0.000
+    min_own static            S4500 n=6   +1.440 +-  0.680 W/T/L 6/0/0 p=0.004
+    min_own pid              T40_K5 n=6   +0.457 +-  0.803 W/T/L 4/0/2 p=0.222
+    min_own pid             T40_K50 n=6   -0.480 +-  0.887 W/T/L 1/0/5 p=0.242
+       jain lqr_orig     T40_paperK n=6   +0.233 +-  0.095 W/T/L 6/0/0 p=0.002
+       jain none                 na n=6   +0.249 +-  0.096 W/T/L 6/0/0 p=0.001
+       jain static            S4500 n=6   +0.249 +-  0.096 W/T/L 6/0/0 p=0.001
+       jain pid              T40_K5 n=6   +0.119 +-  0.111 W/T/L 5/0/1 p=0.047
+       jain pid             T40_K50 n=6   -0.172 +-  0.109 W/T/L 0/0/6 p=0.012
+    v1_gbps lqr_orig     T40_paperK n=6   -1.210 +-  0.842 W/T/L 0/0/6 p=0.017
+    v1_gbps none                 na n=6   -0.319 +-  0.508 W/T/L 0/0/6 p=0.184
+    v1_gbps static            S4500 n=6   -0.001 +-  0.000 W/T/L 0/1/5 p=0.004
+    v1_gbps pid              T40_K5 n=6   -0.042 +-  0.101 W/T/L 0/1/5 p=0.355
+    v1_gbps pid             T40_K50 n=6   -0.001 +-  0.001 W/T/L 0/3/3 p=0.076
+    v2_gbps lqr_orig     T40_paperK n=6   -1.879 +-  1.171 W/T/L 0/0/6 p=0.011
+    v2_gbps none                 na n=6   -0.932 +-  0.878 W/T/L 0/0/6 p=0.048
+    v2_gbps static            S4500 n=6   -0.001 +-  0.000 W/T/L 0/0/6 p=0.000 (sd0)
+    v2_gbps pid              T40_K5 n=6   -0.100 +-  0.161 W/T/L 0/0/6 p=0.188
+    v2_gbps pid             T40_K50 n=6   -0.001 +-  0.000 W/T/L 0/1/5 p=0.004
+   host_cpu lqr_orig     T40_paperK n=6  -21.452 +-  2.337 W/T/L 6/0/0 p=0.000
+   host_cpu none                 na n=6   +7.623 +-  0.679 W/T/L 0/0/6 p=0.000
+   host_cpu static            S4500 n=6   +4.070 +-  0.716 W/T/L 0/0/6 p=0.000
+   host_cpu pid              T40_K5 n=6   +4.405 +-  0.709 W/T/L 0/0/6 p=0.000
+   host_cpu pid             T40_K50 n=6   +1.668 +-  0.668 W/T/L 0/0/6 p=0.002
+  dip95_ovl lqr_orig     T40_paperK n=6   +0.611 +-  0.183 W/T/L 0/0/6 p=0.000
+  dip95_ovl none                 na n=6   +0.611 +-  0.279 W/T/L 0/0/6 p=0.003
+  dip95_ovl static            S4500 n=6   +0.537 +-  0.084 W/T/L 0/0/6 p=0.000
+  dip95_ovl pid              T40_K5 n=6   +0.648 +-  0.109 W/T/L 0/0/6 p=0.000
+  dip95_ovl pid             T40_K50 n=6   +0.537 +-  0.130 W/T/L 0/0/6 p=0.000
+  dip90_ovl lqr_orig     T40_paperK n=6   +0.704 +-  0.181 W/T/L 0/0/6 p=0.000
+  dip90_ovl none                 na n=6   +0.722 +-  0.261 W/T/L 0/0/6 p=0.001
+  dip90_ovl static            S4500 n=6   +0.593 +-  0.091 W/T/L 0/0/6 p=0.000
+  dip90_ovl pid              T40_K5 n=6   +0.611 +-  0.153 W/T/L 0/0/6 p=0.000
+  dip90_ovl pid             T40_K50 n=6   +0.648 +-  0.237 W/T/L 0/0/6 p=0.001
+  dip80_ovl lqr_orig     T40_paperK n=6   +0.741 +-  0.167 W/T/L 0/0/6 p=0.000
+  dip80_ovl none                 na n=6   +0.648 +-  0.227 W/T/L 0/0/6 p=0.001
+  dip80_ovl static            S4500 n=6   +0.407 +-  0.152 W/T/L 0/0/6 p=0.001
+  dip80_ovl pid              T40_K5 n=6   +0.556 +-  0.172 W/T/L 0/0/6 p=0.001
+  dip80_ovl pid             T40_K50 n=6   +0.556 +-  0.199 W/T/L 0/0/6 p=0.001
+  dip95_all lqr_orig     T40_paperK n=6   +0.590 +-  0.108 W/T/L 0/0/6 p=0.000
+  dip95_all none                 na n=6   +0.491 +-  0.167 W/T/L 0/0/6 p=0.001
+  dip95_all static            S4500 n=6   +0.303 +-  0.160 W/T/L 0/0/6 p=0.006
+  dip95_all pid              T40_K5 n=6   +0.368 +-  0.096 W/T/L 0/0/6 p=0.000
+  dip95_all pid             T40_K50 n=6   +0.188 +-  0.107 W/T/L 0/0/6 p=0.008
+  dip90_all lqr_orig     T40_paperK n=6   +0.620 +-  0.107 W/T/L 0/0/6 p=0.000
+  dip90_all none                 na n=6   +0.500 +-  0.180 W/T/L 0/0/6 p=0.001
+  dip90_all static            S4500 n=6   +0.303 +-  0.136 W/T/L 0/0/6 p=0.003
+  dip90_all pid              T40_K5 n=6   +0.346 +-  0.108 W/T/L 0/0/6 p=0.001
+  dip90_all pid             T40_K50 n=6   +0.222 +-  0.077 W/T/L 0/0/6 p=0.001
+  dip80_all lqr_orig     T40_paperK n=6   +0.590 +-  0.112 W/T/L 0/0/6 p=0.000
+  dip80_all none                 na n=6   +0.393 +-  0.171 W/T/L 0/0/6 p=0.002
+  dip80_all static            S4500 n=6   +0.222 +-  0.138 W/T/L 0/0/6 p=0.011
+  dip80_all pid              T40_K5 n=6   +0.274 +-  0.106 W/T/L 0/0/6 p=0.001
+  dip80_all pid             T40_K50 n=6   +0.158 +-  0.052 W/T/L 0/0/6 p=0.001
+TABLE scenario x controller (means over repeats; fl_total = sum over the active flooders, Gbit/s; per-flooder A/B/C/D Gbit/s; SLO = slo_ok_worst, SLO+RTT = slo_ok_worst_with_rtt; V1 / V2 = victim eBPF Gbit/s; host CPU %)
+scen mode              param fl_total                 A/B/C/D    SLO SLO+RTT     V1     V2   jain rtt_p99   cpu
+S1   vfrot      0.8_1_2_0.94    11.84             11.84/-/-/-  0.893   0.145   9.01   9.01    nan   4.074  87.9
+S1   lqr_orig     T40_paperK    11.66             11.66/-/-/-  0.983   0.000   9.01   9.01    nan   4.264  74.3
+S1   none                 na    31.34             31.34/-/-/-  0.803   0.000   9.01   9.01    nan   4.217  91.8
+S1   static            S4500     4.01              4.01/-/-/-  0.966   0.325   9.01   9.01    nan   2.779  83.8
+S1   pid              T40_K5     2.48              2.48/-/-/-  0.987   0.829   9.01   9.01    nan   1.548  78.7
+S1   pid             T40_K50     2.12              2.12/-/-/-  0.983   0.829   9.01   9.01    nan   1.377  77.4
+S2   vfrot      0.8_1_2_0.94    12.61           6.03/6.58/-/-  0.889   0.000   9.01   9.01  0.978   4.323  88.1
+S2   lqr_orig     T40_paperK    16.00           8.51/7.49/-/-  0.949   0.000   9.01   9.01  0.998   4.080  79.4
+S2   none                 na    34.55         18.54/16.01/-/-  0.598   0.000   8.85   8.93  1.000   6.138  94.1
+S2   static            S4500     8.24           4.08/4.17/-/-  0.808   0.000   9.01   9.01  1.000   4.838  90.1
+S2   pid              T40_K5     5.63           2.38/3.25/-/-  0.910   0.154   9.01   9.01  0.955   3.518  86.5
+S2   pid             T40_K50     4.73           1.99/2.74/-/-  0.914   0.000   9.01   9.01  0.969   3.740  83.8
+S3   vfrot      0.8_1_2_0.94    15.38     3.56/4.41/4.31/3.10  0.859   0.149   9.01  10.01  0.751   4.318  88.1
+S3   lqr_orig     T40_paperK    54.45 15.60/13.03/13.75/12.06  0.295   0.000   7.80   8.13  0.984   3.439  66.6
+S3   none                 na    50.32 16.26/11.43/11.21/11.41  0.457   0.000   8.69   9.08  1.000   7.003  95.7
+S3   static            S4500    16.23     3.93/4.10/4.08/4.11  0.645   0.000   9.01  10.01  1.000   5.648  92.1
+S3   pid              T40_K5    17.70     2.95/3.81/4.86/6.08  0.590   0.000   8.97   9.91  0.870   5.965  92.5
+S3   pid             T40_K50    17.61     2.01/2.98/4.76/7.86  0.744   0.000   9.01  10.01  0.579   6.430  89.7
+ALONE S3: 6 slots, slo_ok_worst 1.000 +- 0.000, RTT SLO passed in 6/6 (false-alarm rate of the RTT SLO with no flooders 0.000), rtt_p50 0.182 +- 0.020 ms, rtt_p99 0.502 +- 0.072 ms, loss 0.00 +- 0.00 %, host CPU 63.9 +- 2.0 %
+ALONE S1: 6 slots, slo_ok_worst 1.000 +- 0.000, RTT SLO passed in 6/6 (false-alarm rate of the RTT SLO with no flooders 0.000), rtt_p50 0.177 +- 0.028 ms, rtt_p99 0.464 +- 0.058 ms, loss 0.00 +- 0.00 %, host CPU 63.0 +- 1.8 %
+ALONE S2: 6 slots, slo_ok_worst 1.000 +- 0.000, RTT SLO passed in 6/6 (false-alarm rate of the RTT SLO with no flooders 0.000), rtt_p50 0.170 +- 0.016 ms, rtt_p99 0.749 +- 0.503 ms, loss 0.00 +- 0.00 %, host CPU 62.7 +- 1.4 %
